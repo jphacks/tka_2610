@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -182,5 +183,51 @@ func TestAnimatedWebPUsesFirstFrame(t *testing.T) {
 	}
 	if img.Bounds() != image.Rect(0, 0, 32, 16) || img.RGBAAt(3, 2) != (color.RGBA{255, 0, 0, 255}) || img.RGBAAt(29, 2) != (color.RGBA{255, 255, 255, 255}) {
 		t.Fatalf("first frame canvas: %v", img.Bounds())
+	}
+}
+
+func TestDisplayResizeBeforeCameraOrientation(t *testing.T) {
+	// Left half is red; a clockwise camera rotation must put it at the top.
+	img := image.NewNRGBA(image.Rect(0, 0, 128, 64))
+	for y := range 64 {
+		for x := range 128 {
+			if x < 64 {
+				img.SetNRGBA(x, y, color.NRGBA{255, 0, 0, 255})
+			} else {
+				img.SetNRGBA(x, y, color.NRGBA{0, 0, 255, 255})
+			}
+		}
+	}
+	tiff := []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0}
+	for _, format := range []string{"jpeg", "png"} {
+		var raw bytes.Buffer
+		var src []byte
+		if format == "jpeg" {
+			if err := jpeg.Encode(&raw, img, nil); err != nil {
+				t.Fatal(err)
+			}
+			app := append([]byte("Exif\x00\x00"), tiff...)
+			src = append([]byte{255, 216, 255, 225}, binary.BigEndian.AppendUint16(nil, uint16(len(app)+2))...)
+			src = append(src, app...)
+			src = append(src, raw.Bytes()[2:]...)
+		} else {
+			if err := png.Encode(&raw, img); err != nil {
+				t.Fatal(err)
+			}
+			const afterIHDR = 33
+			tag := append([]byte("eXIf"), tiff...)
+			src = append(src, raw.Bytes()[:afterIHDR]...)
+			src = binary.BigEndian.AppendUint32(src, uint32(len(tiff)))
+			src = append(src, tag...)
+			src = binary.BigEndian.AppendUint32(src, crc32.ChecksumIEEE(tag))
+			src = append(src, raw.Bytes()[afterIHDR:]...)
+		}
+		got, err := decodePhoto(src, 32)
+		if err != nil {
+			t.Fatal(format, err)
+		}
+		if got.Bounds() != image.Rect(0, 0, 16, 32) || got.RGBAAt(8, 4).R < 230 || got.RGBAAt(8, 28).B < 230 {
+			t.Errorf("%s: orientation or resize incorrect: %v", format, got.Bounds())
+		}
 	}
 }

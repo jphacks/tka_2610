@@ -11,6 +11,7 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"math"
+	"runtime"
 
 	_ "golang.org/x/image/bmp"
 	xdraw "golang.org/x/image/draw"
@@ -32,6 +33,10 @@ type ProcessedImage struct {
 
 // Decode composites transparency over white and applies the camera orientation.
 func Decode(data []byte) (*image.RGBA, error) {
+	return decodePhoto(data, 0)
+}
+
+func decodePhoto(data []byte, longest int) (*image.RGBA, error) {
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		if errors.Is(err, image.ErrFormat) {
@@ -44,6 +49,9 @@ func Decode(data []byte) (*image.RGBA, error) {
 		return nil, errors.New("画像を読み込めません: 画像が大きすぎます")
 	}
 	w, h := cfg.Width, cfg.Height
+	if longest > 0 && min(w, h) < 16 {
+		return nil, errors.New("画像が小さすぎます")
+	}
 	bounds := image.Rect(0, 0, w, h)
 	var src image.Image
 	var offset image.Point
@@ -58,12 +66,30 @@ func Decode(data []byte) (*image.RGBA, error) {
 	if err != nil {
 		return nil, fmt.Errorf("画像を読み込めません: %w", err)
 	}
+	if longest > 0 && max(w, h) > longest {
+		ratio := float64(longest) / float64(max(w, h))
+		nw, nh := max(1, int(math.Round(float64(w)*ratio))), max(1, int(math.Round(float64(h)*ratio)))
+		dst := image.NewRGBA(image.Rect(0, 0, nw, nh))
+		// Resize the original decoder's YCbCr, NRGBA or grayscale pixels before
+		// allocating an RGB canvas or applying EXIF. Camera-sized inputs would
+		// otherwise need two extra full-resolution buffers.
+		draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
+		dest := dst.Bounds()
+		if offset != (image.Point{}) || src.Bounds().Size() != bounds.Size() {
+			dest = image.Rect(int(math.Round(float64(offset.X)*ratio)), int(math.Round(float64(offset.Y)*ratio)), int(math.Round(float64(offset.X+src.Bounds().Dx())*ratio)), int(math.Round(float64(offset.Y+src.Bounds().Dy())*ratio)))
+		}
+		xdraw.ApproxBiLinear.Scale(dst, dest, src, src.Bounds(), draw.Over, nil)
+		return orient(dst, exifOrientation(data)), nil
+	}
 	rgba := image.NewRGBA(bounds)
 	draw.Draw(rgba, rgba.Bounds(), image.White, image.Point{}, draw.Src)
 	draw.Draw(rgba, image.Rectangle{Min: offset, Max: offset.Add(src.Bounds().Size())}, src, src.Bounds().Min, draw.Over)
-	orientation := exifOrientation(data)
+	return orient(rgba, exifOrientation(data)), nil
+}
+func orient(rgba *image.RGBA, orientation int) *image.RGBA {
+	w, h := rgba.Bounds().Dx(), rgba.Bounds().Dy()
 	if orientation < 2 || orientation > 8 {
-		return rgba, nil
+		return rgba
 	}
 	dstBounds := rgba.Bounds()
 	if orientation >= 5 {
@@ -92,7 +118,7 @@ func Decode(data []byte) (*image.RGBA, error) {
 			dst.SetRGBA(dx, dy, rgba.RGBAAt(x, y))
 		}
 	}
-	return dst, nil
+	return dst
 }
 
 func fit(src *image.RGBA, longest int) *image.RGBA {
@@ -106,7 +132,12 @@ func fit(src *image.RGBA, longest int) *image.RGBA {
 
 func resize(src *image.RGBA, w, h int) *image.RGBA {
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	xdraw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+	if runtime.GOOS == "js" {
+		// The kernel scaler allocates a rows-by-output-width temporary of float64 RGBA.
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+	} else {
+		xdraw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+	}
 	return dst
 }
 
@@ -140,11 +171,15 @@ func pastel(src *image.RGBA) string {
 }
 
 func processPhoto(data []byte) (ProcessedPhoto, *image.RGBA, *image.RGBA, error) {
-	src, err := Decode(data)
+	longest := 0
+	if runtime.GOOS == "js" {
+		longest = 1600
+	}
+	src, err := decodePhoto(data, longest)
 	if err != nil {
 		return ProcessedPhoto{}, nil, nil, err
 	}
-	if min(src.Bounds().Dx(), src.Bounds().Dy()) < 16 {
+	if longest == 0 && min(src.Bounds().Dx(), src.Bounds().Dy()) < 16 {
 		return ProcessedPhoto{}, nil, nil, errors.New("画像が小さすぎます")
 	}
 	display := fit(src, 1600)
