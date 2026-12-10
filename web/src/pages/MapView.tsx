@@ -1,4 +1,4 @@
-// ⑦ memoria（/map）。作品・写真・声を手がかりに振り返る。作品の選択はRust。
+// ⑦ memoria（/map）。作品・写真・声を手がかりに振り返る。作品の選択はGo。
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { useRecollections, type Memory, type RecallCard } from '../api'
 import { DigestPlayer, ErrorBoundary, Img, NavBar, Screen, ThumbSkeletons, TLink } from '../components'

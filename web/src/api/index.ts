@@ -1,7 +1,7 @@
-// サーバー（Rust）とのやりとりの入口。画面からは `import { useMuseum } from '../api'` のように読み込む。
-// 加工・計算はすべて Rust 側で済ませ、ここでは受け取って表示するだけにする。
+// サーバー（Go）とのやりとりの入口。画面からは `import { useMuseum } from '../api'` のように読み込む。
+// 加工・計算はすべて Go 側で済ませ、ここでは受け取って表示するだけにする。
 //
-//   types.ts     API の型（Rust の DTO と同じ形）
+//   types.ts     API の型（Go の DTO と同じ形）
 //   client.ts    通信の共通処理（fetch・エラー・キャッシュの設定）
 //   museum.ts    おうちの全体像（/api/museum）と設定
 //   home.ts      おへやの配置 JSON の読み書き（模様替え）

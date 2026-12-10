@@ -31,7 +31,7 @@ export default function ArtworkPreview() {
           toast(`${a.room_name ?? 'おうち'}に飾りました`)
           nav.push(`/museum?room=${a.room_id}&focus=${a.id}`)
         },
-        // 飾る場所がいっぱいのとき（409）なども、Rust が返す日本語のメッセージをそのまま出す
+        // 飾る場所がいっぱいのとき（409）なども、Go が返す日本語のメッセージをそのまま出す
         onError: (e) => toast(e.message),
       },
     )

@@ -10,7 +10,7 @@
 // その種類の作品が無い年・月が URL にあれば、すべてにする（以前の ?month=all も、すべて）。
 // 並びのすぐ上に、いま見ている範囲と点数を 1 行で出す（「工作・2026年 10月　2点」）。作品名の下には作ったときの年齢（「5さい 4か月」）。
 // その行の「新しい順」ボタンを押すと「古い順」になる（?order=old。作成日の古い順をサーバーから受け取る）。年と月の並びも同じ向きになる。
-// 月と年齢の文字は Rust が作る（month_key・month_label・age_month_label）。誕生日が無ければ年齢の代わりに日付。
+// 月と年齢の文字は Go が作る（month_key・month_label・age_month_label）。誕生日が無ければ年齢の代わりに日付。
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAlbums, useArtworks, useCreateAlbum, type Artwork, type Category } from '../api'

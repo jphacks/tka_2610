@@ -1,4 +1,4 @@
-// 作品の取得と変更（Rust: backend/src/artworks.rs）。
+// 作品の取得と変更（Go: backend/api/artworks.go）。
 // 変更が成功すると、関係する一覧とおうちの情報を自動で取り直す（useInvalidate）。
 
 import { QueryClient, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'

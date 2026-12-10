@@ -1,4 +1,4 @@
-// おうちの全体像（家の建物・配置 JSON・飾っている作品）と設定（Rust: backend/src/museum_api.rs）。
+// おうちの全体像（家の建物・配置 JSON・飾っている作品）と設定（Go: backend/api/museumviews.go）。
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { jsonInit, keys, request } from './client'

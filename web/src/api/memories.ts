@@ -1,4 +1,4 @@
-// 作品のおもいで（写真・動画・声の記録）の追加・ひとことの変更・削除（Rust: backend/src/memories.rs）。
+// 作品のおもいで（写真・動画・声の記録）の追加・ひとことの変更・削除（Go: backend/api/memories.go）。
 // 送るのは XMLHttpRequest（fetch では送っている途中の進み具合が取れないため。動画は 100 MB まである）。
 // 成功すると、作品の詳細・一覧・おへや（3D の印に使う数）を取り直す。
 
@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, jsonInit, keys, request } from './client'
 import type { Memory, MemoryCounts, MemoryKind } from './types'
 
-/** 種類ごとの送れる大きさの上限（バイト。Rust の MemoryKind::max_bytes と同じ） */
+/** 種類ごとの送れる大きさの上限（バイト。Go の backend/api/memories.go の種類ごとの上限 と同じ） */
 export const MEMORY_LIMITS: Record<MemoryKind, number> = {
   photo: 20 * 1024 * 1024,
   video: 100 * 1024 * 1024,
@@ -16,7 +16,7 @@ export const MEMORY_LIMITS: Record<MemoryKind, number> = {
 /** おもいでが 1 つでもあるか */
 export const hasMemories = (c: MemoryCounts | undefined) => !!c && c.photo + c.video + c.audio > 0
 
-/** 拡張子から種類を決めるとき（Content-Type の無いファイル。サーバーの memories.rs の ACCEPTED と同じ並び） */
+/** 拡張子から種類を決めるとき（Content-Type の無いファイル。サーバーの backend/api/memories.go の memoryFormats と同じ並び） */
 const KIND_OF_EXT: Record<string, MemoryKind> = {
   jpg: 'photo',
   jpeg: 'photo',

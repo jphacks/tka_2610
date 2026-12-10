@@ -83,7 +83,7 @@ console.warn = (...args) => {
 
 const { applyTheme, preloadTheme } = await import(pathToFileURL(modulePath).href)
 
-// ---------- catalog（サーバーの /api/museum の catalog と同じ形にする。museum_api.rs の CATALOG_VIEW） ----------
+// ---------- catalog（サーバーの /api/museum の catalog と同じ形にする。backend/home/views.go の CatalogView） ----------
 
 const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
 const materials = {}

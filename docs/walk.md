@@ -165,21 +165,21 @@ three.js はライトの数だけ画面のすべての点で計算するので�
 - **建物の GLB**：今は開発用のシェルです。本番の GLB は [house-assets.md](house-assets.md) の仕様で作ってもらい、`backend/static/models/rooms/` の同じ名前のファイルを置き換えます。
 - **映り込みの撮り方**：リビングの中央から 1 枚だけ撮っています。部屋を戻したときは、ほかの部屋の金属やガラスにも、リビングの景色が映ります。
 - **映り込みの細部**：Unity の反射プローブの「ボックス投影」はありません。金属やガラスに映る景色の位置が少しずれます。
-- **作品の立体化**：写真から作る作品は、今も「写真を板に貼った」形です（`backend/src/glb.rs`）。サンプルの作品 33 点と、登録時に GLB を渡した作品だけが立体です。
+- **作品の立体化**：写真から作る作品は、今も「写真を板に貼った」形です（`backend/media/model.go`）。サンプルの作品 33 点と、登録時に GLB を渡した作品だけが立体です。
 
 ## 広げるとき
 
 部品を分けてあるので、次のように足していけます。
 
-- **鑑賞モードの中で模様替えする**：今は ⑫ 模様替え（`/home/edit`）で動かします。歩きながら動かすときも、配置 JSON を `PUT /api/home/layout` で保存すれば `HomeObjects` が置き直し、当たり判定も作り直されます。置けるかどうかは `home/placement.ts` の `canPlace`（Rust の `backend/src/home.rs` と同じ計算。作品の実寸は `sizesFromSlots(slots)` を `ctx.sizeOf` に渡す）で調べられます。
-- **テーマを増やす**：`backend/static/home/catalog.json` の `themes`（壁紙と床材の組み合わせ）に足します。`catalog.json` は Rust に埋め込んでいるので、サーバーのビルドし直しと、`home.rs` のテスト（`catalog_has_fourteen_furniture_with_japanese_names` のテーマの数）の直しが要ります。壁紙・床材の名前は、Rust の `home.rs`（`WALLS`・`FLOORS`）、`web/src/api/types.ts`（`WallFinish`・`FloorFinish`）、`home/theme.ts` の対応表にあるものだけ使えます。新しい素材を足すときは、この 3 か所とテクスチャ（`backend/static/home/textures/`）を合わせて足します。
-- **部屋の形を変える・部屋を増やす**：部屋の位置・大きさ・出入口は `backend/src/home.rs` の `ROOM_DEFS` だけにあり、鑑賞モード（建物の配置・天井・ダウンライト・影の範囲）は `/api/museum` の `house` から作るので、Web の数値は直さなくて済みます。部屋の GLB（[house-assets.md](house-assets.md)）も合わせて用意します。部屋を増やすときは、配置 JSON の `rooms`（Rust の `Rooms`。今は hub だけ。Web の `RoomId` には以前の `left`・`right`・`front` も残している）が決まっているので、そこも変え、配置の版を上げます（手順は [AGENTS.md](../AGENTS.md) の「構成」）。
+- **鑑賞モードの中で模様替えする**：今は ⑫ 模様替え（`/home/edit`）で動かします。歩きながら動かすときも、配置 JSON を `PUT /api/home/layout` で保存すれば `HomeObjects` が置き直し、当たり判定も作り直されます。置けるかどうかは `home/placement.ts` の `canPlace`（Go の `backend/home/geometry.go` と同じ計算。作品の実寸は `sizesFromSlots(slots)` を `ctx.sizeOf` に渡す）で調べられます。
+- **テーマを増やす**：`backend/static/home/catalog.json` の `themes`（壁紙と床材の組み合わせ）に足します。`catalog.json` は Go に埋め込んでいるので、サーバーをビルドし直してから、`cd web && npm run check:theme` でテーマがそろうことを確かめます。壁紙・床材の名前は、Go の `backend/home/layout.go`（`readLayout` の壁紙・床材のリスト）、`web/src/api/types.ts`（`WallFinish`・`FloorFinish`）、`home/theme.ts` の対応表にあるものだけ使えます。新しい素材を足すときは、この 3 か所とテクスチャ（`backend/static/home/textures/`）を合わせて足します。
+- **部屋の形を変える・部屋を増やす**：部屋の位置・大きさ・出入口は `backend/home/geometry.go` の部屋の範囲と `backend/home/views.go` の `HouseView` だけにあり、鑑賞モード（建物の配置・天井・ダウンライト・影の範囲）は `/api/museum` の `house` から作るので、Web の数値は直さなくて済みます。部屋の GLB（[house-assets.md](house-assets.md)）も合わせて用意します。部屋を増やすときは、配置 JSON の `rooms`（Go の `Rooms`。今は hub だけ。Web の `RoomId` には以前の `left`・`right`・`front` も残している）が決まっているので、そこも変え、配置の版を上げます（手順は [AGENTS.md](../AGENTS.md) の「構成」）。
 - **照明を変える**：`stagePreset.ts` の `roomLights`（部屋ごとの並べ方）を編集できるデータにすれば、照明の追加や移動もできます。
 
 ## 確認の仕方
 
 - ビルド：`cd web && npm run build`
-- 動作：サーバー（`cd backend && cargo run`）を起動し、`cd web && npm run dev` で http://localhost:5173/museum/walk を開く
+- 動作：サーバー（`cd backend && go run ./cmd/memoria`）を起動し、`cd web && npm run dev` で http://localhost:5173/museum/walk を開く
 - 見るところ：棚・机・壁で止まる、照準を作品に合わせて E で作品カードが出る、見上げると天井とダウンライト（5 灯）がある、リビングの 4 面の壁のどこからも外へ出られない
 - タッチの操作：PC なら http://localhost:5173/museum/walk?input=touch を開く（マウスのドラッグで試せる）。スマホなら、PC と同じ Wi-Fi で `http://<PC の IP アドレス>:5173/museum/walk` を開く（開発サーバーは `host: true` で、ほかの端末からも開ける）。見るところ：「歩き始める」のあと、左の指で歩き、右の指で見回せる（2 本同時でも）、ページがスクロール・拡大しない、作品に照準を合わせると「見る」が出て押すとカードが開く、カードを閉じるとそのまま歩ける、「やめる」で説明に戻る
 - 反映：別のタブで作品を飾る・外すと、3 秒ほどで鑑賞モードに現れる・消える

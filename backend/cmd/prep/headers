@@ -1,0 +1,14 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/museum/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/models/*
+  Cache-Control: public, max-age=86400
+/media/images/*
+  Cache-Control: public, max-age=86400
+/media/thumbs/*
+  Cache-Control: public, max-age=86400
+/home-assets/*
+  Cache-Control: public, max-age=86400
+/stage-assets/*
+  Cache-Control: public, max-age=86400

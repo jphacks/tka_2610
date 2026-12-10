@@ -1,11 +1,11 @@
-// API の型。Rust が返す JSON と同じ形にしてある（Rust 側の構造体名をコメントに書いている）。
-// Rust の DTO に項目を足したら、ここにも足す。
+// API の型。Go が返す JSON と同じ形にしてある（コメントには Go の実装と旧 Rust 版の構造体名を記載）。
+// Go の応答に項目を足したら、ここにも足す。
 
 export type Category = 'drawing' | 'craft' | 'photo' | 'other'
 
-// ---------- 作品（backend/src/artworks.rs） ----------
+// ---------- 作品（backend/api/artworks.go） ----------
 
-/** 作品 1 件。Rust: ArtworkDto */
+/** 作品 1 件。Go: api.Artwork */
 export interface Artwork {
   id: string
   catalog_no: number
@@ -52,18 +52,18 @@ export interface Artwork {
   created_at: string
 }
 
-// ---------- おもいで（backend/src/memories.rs） ----------
+// ---------- おもいで（backend/api/memories.go） ----------
 
 export type MemoryKind = 'photo' | 'video' | 'audio'
 
-/** 作品ごとの、おもいでの数。Rust: MemoryCounts */
+/** 作品ごとの、おもいでの数。Go: api.MemoryCounts */
 export interface MemoryCounts {
   photo: number
   video: number
   audio: number
 }
 
-/** 作品に付けた写真・動画・声の記録 1 つ。Rust: MemoryDto */
+/** 作品に付けた写真・動画・声の記録 1 つ。Go: api.Memory */
 export interface Memory {
   id: string
   artwork_id: string
@@ -86,21 +86,21 @@ export interface Memory {
   date_label: string
 }
 
-/** 種類ごとの作品数（一覧のタブ用）。Rust: CategoryCount */
+/** 種類ごとの作品数（一覧のタブ用）。旧 Rust 版: CategoryCount */
 export interface CategoryCount {
   id: Category | 'all'
   label: string
   count: number
 }
 
-/** GET /api/artworks。Rust: ArtworkList */
+/** GET /api/artworks。旧 Rust 版: ArtworkList */
 export interface ArtworkList {
   items: Artwork[]
   total: number
   categories: CategoryCount[]
 }
 
-/** GET /api/artworks/:id。Rust: ArtworkDetail */
+/** GET /api/artworks/:id。旧 Rust 版: ArtworkDetail */
 export interface ArtworkDetail {
   artwork: Artwork
   related: Artwork[]
@@ -118,7 +118,7 @@ export interface ListParams {
   album?: string
 }
 
-// ---------- アルバム（backend/src/albums.rs） ----------
+// ---------- アルバム（backend/api/albums.go） ----------
 
 /** 作品を自分で好きなグループにまとめたもの。id が "favorites" のものは最初からあるお気に入り（built_in） */
 export interface Album {
@@ -139,7 +139,7 @@ export interface AlbumList {
   items: Album[]
 }
 
-// ---------- おうちの配置（backend/src/home.rs・home_api.rs） ----------
+// ---------- おうちの配置（backend/home/layout.go・backend/api/rooms.go） ----------
 
 export type Vec3 = [number, number, number]
 /**
@@ -150,7 +150,7 @@ export type RoomId = 'hub' | 'left' | 'right' | 'front'
 /** 壁の向き（north = −Z、south = +Z、west = −X、east = +X） */
 export type Side = 'north' | 'south' | 'east' | 'west'
 /**
- * 壁紙・床材のプリセット名。Rust: home.rs の WALLS / FLOORS（一緒に変える）。
+ * 壁紙・床材のプリセット名。旧 Rust 版: home.rs の WALLS / FLOORS（一緒に変える）。
  * 前半は家のキットの素材名、後半は内装セット（finish-pack）の素材名（catalog.materials のキーと同じ）
  */
 export type WallFinish =
@@ -165,7 +165,7 @@ export type WallFinish =
   | 'soft_brick'
 export type FloorFinish = 'oak' | 'limestone' | 'white_oak' | 'pale_ash' | 'warm_walnut' | 'carrara_marble' | 'nero_marble'
 
-/** 配置 JSON の部屋 1 つ。Rust: home.rs の Room */
+/** 配置 JSON の部屋 1 つ。Go: home.Room */
 export interface LayoutRoom {
   enabled: boolean
   /** 幅・奥行き（m）。リビングは 10 × 10、ほかの部屋は 8 × 8 で固定（違えばサーバーが 400） */
@@ -176,7 +176,7 @@ export interface LayoutRoom {
 }
 
 /**
- * 配置 JSON の家具 1 つ。Rust: home.rs の LayoutObject::Furniture
+ * 配置 JSON の家具 1 つ。旧 Rust 版: home.rs の LayoutObject::Furniture
  * position は所属する部屋（roomId）の中の位置（m。その部屋の中心が原点、y は常に 0）。
  * 世界座標は部屋の中心（house.rooms[].origin）+ position（回転はなく、平行移動だけ）。rotationY は向き（ラジアン。正面は +Z）
  */
@@ -191,7 +191,7 @@ export interface FurnitureObject {
 }
 
 /**
- * 配置 JSON の作品 1 つ。Rust: home.rs の LayoutObject::Artwork
+ * 配置 JSON の作品 1 つ。旧 Rust 版: home.rs の LayoutObject::Artwork
  * parentId があれば、その家具の面（surface。省くと天板）の上に置く。position は親の家具の「回す前」の向きで、
  * 面の中心（catalog の surfaces[].anchor）を原点にした位置（部屋は親の家具の部屋）。
  * parentId が無ければ床に置く（家具と同じく、roomId の部屋の中心を原点にした位置）。
@@ -215,7 +215,7 @@ export interface ArtworkObject {
 export type LayoutObject = FurnitureObject | ArtworkObject
 
 /**
- * おうちの配置 JSON（v5）。家具と作品をどこに置くかの、ただ 1 つの正。Rust: home.rs の Layout
+ * おうちの配置 JSON（v5）。家具と作品をどこに置くかの、ただ 1 つの正。Go: home.Layout
  * rooms は house.rooms にある部屋だけ（今はリビングの hub だけ）。enabled: true で、壁紙・床材（wall / floor）は部屋ごと。
  * v1〜v4 はサーバーが v5 に上げて返す（v4 までの左・右・前の部屋の物は外し、v3 までは壁ぎわの物を広がった壁の方へ動かす）
  * 注意：API の中で、この配置 JSON（Layout とその中身）だけは camelCase。
@@ -228,8 +228,8 @@ export interface Layout {
   objects: LayoutObject[]
 }
 
-/** GET / PUT /api/home/layout の応答。Rust: home_api.rs */
-/** 年齢ごとのおへや 1 つ。Rust: home_api.rs の RoomInfo */
+/** GET / PUT /api/home/layout の応答。Go: backend/api/rooms.go */
+/** 年齢ごとのおへや 1 つ。旧 Rust 版: home_api.rs の RoomInfo */
 export interface AgeRoom {
   id: string
   /** 作品を作ったときの年齢 */
@@ -240,7 +240,7 @@ export interface AgeRoom {
   name: string
 }
 
-/** おへやのリストの 1 つ。Rust: ages_api.rs の RoomSummary */
+/** おへやのリストの 1 つ。旧 Rust 版: ages_api.rs の RoomSummary */
 export interface AgeRoomSummary extends AgeRoom {
   count: number
   capacity: number
@@ -248,7 +248,7 @@ export interface AgeRoomSummary extends AgeRoom {
   tint: string | null
 }
 
-/** 年齢 1 つ。Rust: ages_api.rs の AgeView */
+/** 年齢 1 つ。旧 Rust 版: ages_api.rs の AgeView */
 export interface AgeView {
   age: number
   /** 「4さい」 */
@@ -259,7 +259,7 @@ export interface AgeView {
   rooms: AgeRoomSummary[]
 }
 
-/** GET /api/ages。Rust: ages_api.rs の AgesOverview */
+/** GET /api/ages。旧 Rust 版: ages_api.rs の AgesOverview */
 export interface Ages {
   name: string
   child_birthday: string | null
@@ -269,7 +269,7 @@ export interface Ages {
   ages: AgeView[]
 }
 
-/** 積み上げの建物の 1 階分。Rust: ages_api.rs の StackRoom */
+/** 積み上げの建物の 1 階分。旧 Rust 版: ages_api.rs の StackRoom */
 export interface StackRoom {
   room: AgeRoom
   count: number
@@ -278,7 +278,7 @@ export interface StackRoom {
   slots: SlotView[]
 }
 
-/** GET /api/ages/{age}。Rust: ages_api.rs の AgeStack */
+/** GET /api/ages/{age}。旧 Rust 版: ages_api.rs の AgeStack */
 export interface AgeStack {
   /** null は全年齢の自動配置 */
   age: number | null
@@ -296,7 +296,7 @@ export interface SavedLayout {
   updated_at: string
 }
 
-/** 家具 1 種類。Rust: museum_api.rs の catalog.assets（home.rs の Asset から作る。catalog は snake_case） */
+/** 家具 1 種類。旧 Rust 版: museum_api.rs の catalog.assets（home.rs の Asset から作る。catalog は snake_case） */
 export interface CatalogAsset {
   id: string
   name: string
@@ -322,7 +322,7 @@ export interface CatalogAsset {
   surfaces: CatalogSurface[]
 }
 
-/** 家具の上で作品を載せられる面。Rust: museum_api.rs の SurfaceView（home.rs の Surface から作る） */
+/** 家具の上で作品を載せられる面。旧 Rust 版: museum_api.rs の SurfaceView（home.rs の Surface から作る） */
 export interface CatalogSurface {
   /** "top"（天板）。本棚の段は "shelf1"・"shelf2"… */
   id: string
@@ -334,7 +334,7 @@ export interface CatalogSurface {
   art_fit: Vec3
 }
 
-/** 壁紙と床材の組み合わせ。Rust: home.rs の Theme */
+/** 壁紙と床材の組み合わせ。旧 Rust 版: home.rs の Theme */
 export interface HomeTheme {
   id: string
   name: string
@@ -342,7 +342,7 @@ export interface HomeTheme {
   floor: FloorFinish
 }
 
-/** 素材のテクスチャ。Rust: museum_api.rs の catalog.materials（home.rs の Material から作る） */
+/** 素材のテクスチャ。旧 Rust 版: museum_api.rs の catalog.materials（home.rs の Material から作る） */
 export interface HomeMaterial {
   /** テクスチャ 1 枚が何 m 四方か（幅・高さ） */
   tile_meters: [number, number]
@@ -351,7 +351,7 @@ export interface HomeMaterial {
   orm_url: string
 }
 
-/** 置ける家具・テーマ・素材の一覧（サーバーの定数）。Rust: museum_api.rs の catalog（home.rs の Catalog から作る） */
+/** 置ける家具・テーマ・素材の一覧（サーバーの定数）。旧 Rust 版: museum_api.rs の catalog（home.rs の Catalog から作る） */
 export interface HomeCatalog {
   kit_version: string
   assets: CatalogAsset[]
@@ -359,9 +359,9 @@ export interface HomeCatalog {
   materials: Record<string, HomeMaterial>
 }
 
-// ---------- 家の建物（部屋の定義。backend/src/home.rs の ROOM_DEFS → museum_api.rs の house） ----------
+// ---------- 家の建物（部屋の定義。backend/home/views.go の HouseView → /api/museum の house） ----------
 
-/** 部屋の壁の出入口（開口）。Rust: museum_api.rs の DoorView（home.rs の Door） */
+/** 部屋の壁の出入口（開口）。旧 Rust 版: museum_api.rs の DoorView（home.rs の Door） */
 export interface HouseDoor {
   /** 出入口のある壁 */
   side: Side
@@ -374,7 +374,7 @@ export interface HouseDoor {
 }
 
 /**
- * 部屋 1 つの定義。Rust: museum_api.rs の RoomDefView（home.rs の ROOM_DEFS から作る）
+ * 部屋 1 つの定義。旧 Rust 版: museum_api.rs の RoomDefView（home.rs の ROOM_DEFS から作る）
  * 部屋どうしは平行移動だけ（回転なし）。部屋の中の位置（配置 JSON の position）+ origin が世界座標
  */
 export interface HouseRoom {
@@ -395,16 +395,16 @@ export interface HouseRoom {
   cutaway: Side[]
 }
 
-/** 家の建物（部屋の定義一式）。Rust: museum_api.rs の HouseView */
+/** 家の建物（部屋の定義一式）。旧 Rust 版: museum_api.rs の HouseView */
 export interface House {
   rooms: HouseRoom[]
   /** 壁の厚さ（m）。隣の部屋とは hub の壁を共有する */
   wall_thickness: number
 }
 
-// ---------- おうちの全体像（backend/src/museum_api.rs） ----------
+// ---------- おうちの全体像（backend/api/museumviews.go） ----------
 
-/** 飾っている作品の情報。Rust: SlotArtwork */
+/** 飾っている作品の情報。旧 Rust 版: SlotArtwork */
 export interface SlotArtwork {
   id: string
   title: string
@@ -420,7 +420,7 @@ export interface SlotArtwork {
 }
 
 /**
- * 飾っている作品 1 つの置き場所。配置 JSON の作品から Rust が計算したもの。Rust: SlotView
+ * 飾っている作品 1 つの置き場所。配置 JSON の作品から Go が計算したもの。旧 Rust 版: SlotView
  * （名前は博物館の「展示台」のころのまま。中身は作品の配置だけ）
  */
 export interface SlotView {
@@ -437,7 +437,7 @@ export interface SlotView {
   /** 作品を収める範囲（幅・高さ・奥行き, m）。載せている面の art_fit、床なら床置きの枠 */
   fit: Vec3
   /**
-   * 作品を表示する拡縮率。fit と作品の向き（配置 JSON の rotationY）から Rust の display_scale で決めた値
+   * 作品を表示する拡縮率。fit と作品の向き（配置 JSON の rotationY）から Go の DisplayScale で決めた値
    * （placement.ts の displayScale と同じ式）。実寸（artwork.model_size）が分からない作品は null
    */
   scale: number | null
@@ -448,7 +448,7 @@ export interface SlotView {
   artwork: SlotArtwork
 }
 
-/** 部屋。Rust: RoomView */
+/** 部屋。旧 Rust 版: RoomView */
 export interface RoomView {
   id: string
   name: string
@@ -462,14 +462,14 @@ export interface RoomView {
   tint: string | null
 }
 
-/** フロア。家は 1F だけ（博物館のころの項目を残している）。Rust: FloorView */
+/** フロア。家は 1F だけ（博物館のころの項目を残している）。旧 Rust 版: FloorView */
 export interface FloorView {
   id: '1F'
   label: string
   hide_prefixes: string[]
 }
 
-/** GET /api/museum。Rust: MuseumOverview */
+/** GET /api/museum。旧 Rust 版: MuseumOverview */
 export interface Museum {
   /** このおへや（?room= のおへや。省いたら今の年齢のおへや）。layout・slots・capacity はこのおへやのもの */
   room: AgeRoom
@@ -500,7 +500,7 @@ export interface Museum {
   catalog: HomeCatalog
 }
 
-/** GET / PUT /api/settings。Rust: Settings */
+/** GET / PUT /api/settings。旧 Rust 版: Settings */
 export interface Settings {
   museum_name: string
   owner_name: string
@@ -509,7 +509,7 @@ export interface Settings {
 }
 
 
-/** memoriaの振り返り。分類・表示する作品の選択はRust: recollections.rs */
+/** memoriaの振り返り。分類・表示する作品の選択はGo: backend/api/recollections.go */
 export interface RecallCard {
   artwork: Artwork
   photo: Memory | null
@@ -543,7 +543,7 @@ export interface ArtworkDigest {
 }
 
 
-/** Rust: digest::MiniatureDigest。表示用。おへやの配置には保存しない。 */
+/** 旧 Rust 版: digest::MiniatureDigest。表示用。おへやの配置には保存しない。 */
 export interface MiniatureEntry {
   artwork: Artwork
   photos: Memory[]
@@ -559,7 +559,7 @@ export interface MiniatureDigestData {
 }
 
 
-/** Rust: theater::TheaterData。期間をえらんで振り返るシアター。時刻はすべてミリ秒 */
+/** 旧 Rust 版: theater::TheaterData。期間をえらんで振り返るシアター。時刻はすべてミリ秒 */
 export type TheaterSide = 'left' | 'right'
 /** 作品の隣に立つ写真・動画。show_ms・hide_ms は作品が着いた時刻（arrive_ms）からの相対 */
 export interface TheaterMediaSlot {

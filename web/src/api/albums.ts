@@ -1,4 +1,4 @@
-// アルバムの取得と変更（Rust: backend/src/albums.rs）。作品を自分で好きなグループにまとめる。
+// アルバムの取得と変更（Go: backend/api/albums.go）。作品を自分で好きなグループにまとめる。
 // id は UUID か "favorites"（最初からあるお気に入り。作品を入れる・外すと、お気に入りの印が付く・外れる）。
 // アルバムの作品の並びは、作品一覧と同じ GET /api/artworks に album を付けて取る（useArtworks({ album })）。
 

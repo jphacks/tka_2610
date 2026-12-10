@@ -15,7 +15,7 @@
 
 ノード名・extras・材質の決まりは docs/house-assets.md の「ノードと extras」を見てください。
 
-部屋を戻すときは、`build_rooms.py` の `ROOMS`（部屋と、hub の `doors` に開口の向き）と `HUB_WALL_AT_OPEN`、`check_rooms.py` の `EXPECT`・`ORIGINS`・`DOOR_TO_ROOM`・`HUB_WALL_AT_OPEN` に部屋を足します（以前の 4 部屋の値は git の履歴にあります）。4 部屋のころは、`left`（(−9.24, 0)、東を開ける）・`right`（(9.24, 0)、西を開ける）・`front`（(0, −9.24)、−Z 側。南を開ける）の 8 × 8 m の 3 部屋が hub の壁を共有し（通路なし）、hub の西・東・北の中央に開口（有効幅 2.10 m・高さ 2.60 m）がありました。開口の下の帯（壁の厚さ 0.24 m）の床は `hub.glb` に入れます。バックエンドの `ROOM_DEFS` など、アプリ側も合わせて変えます（[AGENTS.md](../../AGENTS.md) の「構成」）。
+部屋を戻すときは、`build_rooms.py` の `ROOMS`（部屋と、hub の `doors` に開口の向き）と `HUB_WALL_AT_OPEN`、`check_rooms.py` の `EXPECT`・`ORIGINS`・`DOOR_TO_ROOM`・`HUB_WALL_AT_OPEN` に部屋を足します（以前の 4 部屋の値は git の履歴にあります）。4 部屋のころは、`left`（(−9.24, 0)、東を開ける）・`right`（(9.24, 0)、西を開ける）・`front`（(0, −9.24)、−Z 側。南を開ける）の 8 × 8 m の 3 部屋が hub の壁を共有し（通路なし）、hub の西・東・北の中央に開口（有効幅 2.10 m・高さ 2.60 m）がありました。開口の下の帯（壁の厚さ 0.24 m）の床は `hub.glb` に入れます。バックエンドの `home.HouseView` など、アプリ側も合わせて変えます（[AGENTS.md](../../AGENTS.md) の「構成」）。
 
 ## 作り直す
 

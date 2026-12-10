@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// 開発中は Rust (8080) に API・メディア・家具・シアターの舞台素材を中継する
+// 開発中は Go (8080) に API・メディア・家具・シアターの舞台素材を中継する
 const backend = 'http://localhost:8080'
 
 export default defineConfig({

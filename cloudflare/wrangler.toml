@@ -1,13 +1,19 @@
 # memoria のテスト環境 (Cloudflare Workers + Durable Objects)。手順は docs/cloudflare.md
 name = "memoria-try"
-main = "build/index.js"
+main = "worker/index.js"
 compatibility_date = "2026-10-01"
 
 [build]
-command = "PATH=$HOME/.cargo/bin:$PATH worker-build --release"
+command = "sh worker/build.sh"
+watch_dir = ["worker", "../backend/cmd/worker", "../backend/api", "../backend/home", "../backend/media", "../backend/static"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.sql", "**/*.html"]
+fallthrough = true
 
 # 画面・家具・建物・サンプルの作品は静的ファイル。
-# /api・/media と画面の HTML は Worker を通す (HTML で家の Cookie を付けるため。src/house.rs)。
+# /api・/media と画面の HTML は Worker を通す (HTML で家の Cookie を付けるため。worker/index.js)。
 # JS・CSS・家具・舞台などは Worker を通さない (! のパターン)
 [assets]
 directory = "./public"

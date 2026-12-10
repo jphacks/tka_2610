@@ -1,12 +1,12 @@
 // memoria内に埋め込むシアター。再生するとアプリ全体に広げる。/map/theater から単独でも開ける。
 //
 // えらんだ期間に作った作品を、古い順に全部、手描きの町が回る丸い大地の上で振り返る。
-// 「ダイジェスト」（?digest=種）では、年齢ごとにランダムで 2 点ずつだけを古い順に流す（えらぶのは Rust。種が同じなら同じ作品）。
+// 「ダイジェスト」（?digest=種）では、年齢ごとにランダムで 2 点ずつだけを古い順に流す（えらぶのは Go。種が同じなら同じ作品）。
 //   作品 … 大地が回って奥から手前に来る（3D は TheaterScene。three/ の遅延読み込みの中）
 //   写真・動画 … その作品のおもいでが、左右に写真立てとして立つ
 //   メモ … 作品の少し上に、ふわっと浮かび上がる（文ごとに順に）
 //   音楽 … この端末の音源ファイルを BGM にできる（サーバーへは送らない。theaterMusic.ts）
-// 場面の時刻はすべて Rust（/api/recollections/theater）が決め、再生の時計と音合わせは theaterPlayback.ts。
+// 場面の時刻はすべて Go（/api/recollections/theater）が決め、再生の時計と音合わせは theaterPlayback.ts。
 import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigationType, useSearchParams } from 'react-router-dom'

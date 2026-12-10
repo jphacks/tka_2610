@@ -89,14 +89,14 @@
 ### 活用した技術
 #### API・データ
 * データベース：Cloudflare の Durable Objects（SQLite。デモ）・PostgreSQL（手元の開発）：作品・おへやごとの配置・設定・おもいでの記録
-* 自前の REST API（Rust）：作品の登録・3D モデルの生成・おへやの配置の検証と保存・年齢の計算
+* 自前の REST API（Go）：作品の登録・3D モデルの生成・おへやの配置の検証と保存・年齢の計算
 
 #### フレームワーク・ライブラリ・モジュール
 * フロントエンド：React 19・Vite・TypeScript・TanStack Query・React Router
 * 3D：three.js・React Three Fiber・drei（GLB の読み込み、影、ポストエフェクト）
-* バックエンド：Rust・axum・sqlx・tokio・image（写真の縮小と GLB の生成）
+* バックエンド：Go・net/http・pgx・golang.org/x/image（写真の縮小と GLB の生成）
 * 録音：MediaRecorder API
-* 公開：Cloudflare Workers・Durable Objects（Rust を WebAssembly にして動かす）
+* 公開：Cloudflare Workers・Durable Objects（Go を WebAssembly にして動かす）
 
 #### デバイス
 * スマートフォン（iPhone・Android）のブラウザ：撮影・録音・タッチでの見回し
@@ -104,10 +104,10 @@
 
 ### 独自技術
 #### ハッカソンで開発した独自機能・技術
-* **写真を額縁に入れた 3D の作品にする処理**（[`backend/src/glb.rs`](backend/src/glb.rs)）：写真の縦横に合わせてオークの額縁（縦長・横長・正方形）を選び、写真を切り抜いて額縁の GLB に埋め込みます。工作はアクリルスタンド風の GLB を組み立てます（どちらも写真を板に貼った簡易版で、立体の復元はしていません）。
-* **作品の置き場所の決まりを、サーバーと画面で共有**（[`backend/src/home.rs`](backend/src/home.rs)・[`web/src/three/scenes/home/placement.ts`](web/src/three/scenes/home/placement.ts)）：家具の面の区切り方・作品の大きさ・壁や家具との重なりを同じ計算で判定します。総当たり表 [`backend/src/testdata/placement-cases.json`](backend/src/testdata/placement-cases.json) で、両方の結果が 1 件も違わないことを確かめています。
-* **年齢ごとのおへや**（PR #11 `2d73a4a`）：作品の年齢を計算し、おへやをまたいで作品を置き直す処理（[`backend/src/age.rs`](backend/src/age.rs)・[`backend/src/home_api.rs`](backend/src/home_api.rs)）。
-* **作品のおもいで**（PR #16 `b8b6761`）：写真・動画・声の記録と、アプリでの録音（[`backend/src/memories.rs`](backend/src/memories.rs)・[`web/src/components/MemorySection.tsx`](web/src/components/MemorySection.tsx)）。
+* **写真を額縁に入れた 3D の作品にする処理**（[`backend/media/model.go`](backend/media/model.go)）：写真の縦横に合わせてオークの額縁（縦長・横長・正方形）を選び、写真を切り抜いて額縁の GLB に埋め込みます。工作はアクリルスタンド風の GLB を組み立てます（どちらも写真を板に貼った簡易版で、立体の復元はしていません）。
+* **作品の置き場所の決まりを、サーバーと画面で共有**（[`backend/home/geometry.go`](backend/home/geometry.go)・[`web/src/three/scenes/home/placement.ts`](web/src/three/scenes/home/placement.ts)）：家具の面の区切り方・作品の大きさ・壁や家具との重なりを同じ計算で判定します。総当たり表 [`backend/src/testdata/placement-cases.json`](backend/src/testdata/placement-cases.json) で、両方の結果が 1 件も違わないことを確かめています。
+* **年齢ごとのおへや**（PR #11 `2d73a4a`）：作品の年齢を計算し、おへやをまたいで作品を置き直す処理（[`backend/api/readmodel.go`](backend/api/readmodel.go)・[`backend/api/rooms.go`](backend/api/rooms.go)）。
+* **作品のおもいで**（PR #16 `b8b6761`）：写真・動画・声の記録と、アプリでの録音（[`backend/api/memories.go`](backend/api/memories.go)・[`web/src/components/MemorySection.tsx`](web/src/components/MemorySection.tsx)）。
 * **ジオラマのように見せるホーム**（PR #21 `669c98e`）：積み上げたおへやの影・接地の影・隅の陰・ティルトシフト（[`web/src/three/scenes/StackScene.tsx`](web/src/three/scenes/StackScene.tsx)・[`web/src/three/scenes/DioramaEffects.tsx`](web/src/three/scenes/DioramaEffects.tsx)）。
 
 開発の手順・仕組みは [docs/development.md](docs/development.md)、公開（Cloudflare）の手順は [docs/cloudflare.md](docs/cloudflare.md) にあります。

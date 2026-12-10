@@ -1,4 +1,4 @@
-// おへやの配置 JSON の読み書き（Rust: backend/src/home_api.rs）。おへやは ?room= で選ぶ（省くと今の年齢のおへや）。
+// おへやの配置 JSON の読み書き（Go: backend/api/rooms.go）。おへやは ?room= で選ぶ（省くと今の年齢のおへや）。
 // 配置 JSON は /api/museum の layout にも入っている。ここは模様替えモードで、配置だけを読み書きするときに使う。
 // 保存すると、作品の「飾っている・いない」も変わることがあるので、おうちの全体像と作品の一覧も取り直す。
 
@@ -26,7 +26,7 @@ export function saveLayoutOnLeave(roomId: string | null | undefined, layout: Lay
 
 /**
  * 配置 JSON を保存する（PUT。最後に保存したものが勝つ）。
- * 形や置き方がおかしいと 400 になり、Rust の日本語のメッセージで ApiError を投げる
+ * 形や置き方がおかしいと 400 になり、Go の日本語のメッセージで ApiError を投げる
  */
 export function useSaveLayout(roomId?: string | null, allFloor?: string | null) {
   const client = useQueryClient()

@@ -1,4 +1,4 @@
-// 年齢ごとのおへや（Rust: backend/src/ages_api.rs）。ホームの年齢のチップ・積み上げの建物・マップのリストで使う。
+// 年齢ごとのおへや（Go: backend/api/museumviews.go）。ホームの年齢のチップ・積み上げの建物・マップのリストで使う。
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { keys, request } from './client'

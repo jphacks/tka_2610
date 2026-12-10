@@ -1,6 +1,6 @@
 // 家の建物（壁・床・柱）を部屋ごとに置く部品。家の建物を描くのは、どの 3D 画面でもここだけ（家具と作品は HomeObjects）。
 //
-//   部屋の定義は /api/museum の house.rooms（Rust: home.rs の ROOM_DEFS）。部屋ごとに 1 つの GLB（model_url。部屋の中心が原点）を
+//   部屋の定義は /api/museum の house.rooms（Go: backend/home/views.go の HouseView）。部屋ごとに 1 つの GLB（model_url。部屋の中心が原点）を
 //   MuseumModel で読み込み、部屋の中心（origin）へ平行移動したグループ `SHELL_<部屋>` の中に置く。
 //   MuseumModel は複製した建物の行列を固定する（matrixAutoUpdate = false）ので、建物そのものは動かさず、親のグループで動かす。
 //   壁紙と床材は配置 JSON の rooms[部屋]（部屋ごと。模様替えでは下書き）。テーマの材質は theme.ts が建物ごと（MuseumModel の複製ごと）に

@@ -1,7 +1,7 @@
-// 置けるかどうかの判定（src/three/scenes/home/placement.ts）を、Rust（backend/src/home.rs）と同じ総当たり表で照合する。
+// 置けるかどうかの判定（src/three/scenes/home/placement.ts）を、Go（backend/home）と同じ総当たり表で照合する。
 // npm run check:placement で動かす（tsc -p tsconfig.check.json で placement.ts だけを node_modules/.cache/ に出力してから読む）。
 //
-// 総当たり表は backend/src/testdata/placement-cases.json（home.rs のテスト regen_placement_cases が書き出す）。
+// 総当たり表は backend/src/testdata/placement-cases.json（Go と Web が同じ期待値を使う）。
 // 環境変数 PLACEMENT_CASES で別のファイルを渡せる。
 //
 //   cases … 面（または床）× 作品 × 回転 × 目標の位置。目標を面（床なら部屋）の中へ寄せた位置（clampToRect）、
@@ -13,7 +13,7 @@
 //   v2（リビングだけ）… 配置は schemaVersion 2、床のケースに room が無い。ドアの判定はしない（リビングにドアが無かったころの表）
 //   v3〜v5（部屋ごと）… 配置は schemaVersion 3〜5（3・4 は 4 部屋、5 はリビングだけ）、床のケースに room（部屋の id）がある。部屋の定義（中心・大きさ・ドア）は
 //                       表の house（/api/museum の house と同じ形）か room_defs から読み、無ければ仕様の値（DEFAULT_HOUSE）を使う。
-//                       ドアの前の判定は、候補（candidate）を「新しく置いた物」として調べる（Rust は保存時に動かした物だけを調べる）。
+//                       ドアの前の判定は、候補（candidate）を「新しく置いた物」として調べる。
 //                       ケースに moved: false があれば、そのケースではドアの判定をしない
 //
 // Node 20.19 でも動くよう、TypeScript を直接読む機能（--experimental-strip-types）は使わない。
@@ -35,7 +35,7 @@ if (!existsSync(modulePath)) {
   process.exit(1)
 }
 if (!existsSync(casesPath)) {
-  console.error(`[check:placement] 総当たり表 ${casesPath} がありません（cd backend && cargo test regen_placement_cases -- --ignored で作る）`)
+  console.error(`[check:placement] 総当たり表 ${casesPath} がありません`)
   process.exit(1)
 }
 

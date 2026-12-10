@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | `hub` | 中央のリビング | `hub.glb` | (0, 0) | 10 × 10 m | 4 面。開口なし（すべて閉じる） |
 
-- 置き場所は `backend/static/models/rooms/`。ファイル名はバックエンドの部屋の定義（`backend/src/home.rs` の `ROOM_DEFS`）から参照します。
+- 置き場所は `backend/static/models/rooms/`。ファイル名はバックエンドの部屋の定義（`backend/home/geometry.go` の部屋の範囲と `backend/home/views.go` の `HouseView`）から参照します。
 - 世界座標の範囲：x −5.24〜5.24、z −5.24〜5.24（壁の外の面まで）。
 
 上から見た図（上が北 = −Z、下が南 = +Z・入口側。線は壁の外の面）：

@@ -1,6 +1,6 @@
 // 家の建物（部屋の定義。/api/museum の house）を扱う、three.js を使わない小さな関数。
 //
-// 部屋の位置・大きさ・ドア・GLB は、Rust の home.rs の ROOM_DEFS が house.rooms[] として返す値だけを使い、ここには数値を書かない。
+// 部屋の位置・大きさ・ドア・GLB は、Go の backend/home/views.go の HouseView が house.rooms[] として返す値だけを使い、ここには数値を書かない。
 // house が無い古いサーバーのときだけ、model_url のリビング 1 部屋（配置 JSON の rooms.hub の大きさ）として扱う。
 // three.js を使わないので、three/index.tsx から画面にも渡している（GLB の先読み・3D の代わりの説明を出すかどうか）。
 
@@ -8,7 +8,7 @@ import type { HouseRoom, Museum, RoomId, Side, Vec3 } from '../../../api/types'
 
 /**
  * 壁の高さ（m。建物の GLB の壁の高さ。鑑賞モードの天井の高さ CEILING_HEIGHT もこれ）。カメラに家全体を収めるときの上端。
- * キットは 3.2 m だが、ホームの積み上げの建物で壁が低い縁のように見えないよう、天井の高い 4.2 m の部屋にした（Rust: WALL_HEIGHT）
+ * キットは 3.2 m だが、ホームの積み上げの建物で壁が低い縁のように見えないよう、天井の高い 4.2 m の部屋にした（Go: backend/home/geometry.go の wallHeight）
  */
 export const WALL_TOP = 4.2
 /** house が無いときの壁の厚さ（m。今の家の GLB の値） */
@@ -107,7 +107,7 @@ export function houseBounds(rooms: HouseRoom[], wall: number): Bounds2 {
  * 出入口のある壁（隣の部屋との間の壁）の向き。家全体を見下ろす画面では、カメラの向きに関係なくいつもカットする
  * （HouseShells の cutaway = 'house'）。リビングの壁の向こうにある隣の部屋が、その壁に隠れないようにするため。
  * カメラの側の 2 面は、HouseShells がカメラの位置から毎フレーム決める（cutaway.ts の facingSides）。
- * house.rooms[].cutaway（Rust: ROOM_DEFS の cutaway。南東から見るときの向き）は、今は使わない
+ * house.rooms[].cutaway（Go: home.HouseView の cutaway。南東から見るときの向き）は、今は使わない
  */
 export function doorSidesOf(room: HouseRoom): Side[] {
   return [...new Set<Side>(room.doors.map((door) => door.side))]

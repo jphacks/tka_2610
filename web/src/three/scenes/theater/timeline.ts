@@ -1,5 +1,5 @@
 // シアターの時間割を、再生位置の時刻 t（ミリ秒）から読む。three.js を使わない純粋な関数だけを置く
-// （画面の DigestTheater も three/index.tsx 経由で使う。時刻は Rust の theater.rs が決めたもの）。
+// （画面の DigestTheater も three/index.tsx 経由で使う。時刻は バックエンドの backend/api/theater.go が決めたもの）。
 //
 // 大地（球）は X 軸のまわりに回る。作品 i は球の角度 i × SLOT_ANGLE に立っていて、
 // 大地の回転が i × SLOT_ANGLE になったとき、ちょうど手前の頂上に来る。
@@ -178,7 +178,7 @@ export function chapterMarks(data: TheaterData): number[] {
 /** 選べる進む速さ（1 がふつう。2 なら全体が半分の長さになる） */
 export const THEATER_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const
 
-/** 「約3分53秒」（theater.rs の duration_label と同じ書き方） */
+/** 「約3分53秒」（backend/api/theater.go の duration_label と同じ書き方） */
 export function durationLabel(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000)
   if (seconds < 60) return `約${seconds}秒`

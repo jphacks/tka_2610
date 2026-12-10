@@ -3,7 +3,7 @@
 > [!NOTE]
 > データベースの Supabase への移行（1〜3、4 は A）は済んでいます。
 > プロジェクトは組織 kobadaidesu の `memory-museum`（Northeast Asia (Tokyo)、プロジェクト ID `srfcfowcgnvhwujpijuw`）です。
-> このファイルは、データベースを Supabase に移すときの作業リストです。終わった項目にはチェックを入れてください。
+> 以下は Supabase 移行当時の Rust 版の作業記録です。現在の Go 版は `backend/migrations/migrate.go` で同じマイグレーションと SHA-384 の記録を引き継ぎます。現在の起動・検証手順は [開発ガイド](development.md) を参照してください。
 
 > [!NOTE]
 > マイグレーション `005_home_layout.sql` で、おうちの配置 JSON を入れる表 `home_layout` を足しました。行は 1 つだけで、列 `layout` は JSONB、RLS は有効です。初期値は SQL に入れず、サーバーの起動時に `backend/static/home/default-layout.json` から入れます。

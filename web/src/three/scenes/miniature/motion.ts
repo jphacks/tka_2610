@@ -1,4 +1,4 @@
-/** 表示用の回転だけを扱う。作品の選択・並び順はRustから受け取る。 */
+/** 表示用の回転だけを扱う。作品の選択・並び順はGoから受け取る。 */
 export function smoothTurn(progress: number) {
   const t = Math.max(0, Math.min(1, progress))
   return t * t * t * (t * (t * 6 - 15) + 10)

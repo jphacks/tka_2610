@@ -7,7 +7,7 @@ import { Sheet } from './Sheet'
 import { useToast } from './Toast'
 import './AlbumSheet.css'
 
-/** アルバムの名前の長さ（Rust の albums.rs の NAME_MAX と同じ） */
+/** アルバムの名前の長さ（Go の backend/api/albums.go の parseAlbumBody と同じ） */
 const NAME_MAX = 30
 
 export function AlbumSheet({ open, onClose, artworkId }: { open: boolean; onClose: () => void; artworkId: string }) {

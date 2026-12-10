@@ -1,6 +1,6 @@
 // 鑑賞モード（家の中を一人称で歩く画面）のステージの設定（はじめの位置・歩き方・カメラ・照明・当たり判定から外すもの）。
 //
-// 家の建物の GLB は /api/museum の house.rooms[].model_url（部屋ごと。Rust: home.rs の ROOM_DEFS）から読む
+// 家の建物の GLB は /api/museum の house.rooms[].model_url（部屋ごと。Go: backend/home/views.go の HouseView）から読む
 // （house の無い古いサーバーでは model_url の 1 つ）。
 // 家は中央の 10 × 10 m のリビング（中心が原点）だけ。床が y = 0、天井の高さは 4.2 m（壁の高さ WALL_TOP）。
 // 部屋の位置と大きさはここに書かず、house.rooms から天井の板とダウンライト（roomDownlights）を部屋ごとに作る。

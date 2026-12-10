@@ -1,4 +1,4 @@
-// 画像。Rust が計算した tint（平均色）を背景に敷いておき、読み込みが終わったらふわっと表示する。
+// 画像。Go が計算した tint（平均色）を背景に敷いておき、読み込みが終わったらふわっと表示する。
 // 見た目（既定のクラス .thumb）は、ほかの画面でも使うので styles/common.css にある。
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { photoTone } from './photoTone'

@@ -2,13 +2,12 @@
   "name": "memoria-cloudflare",
   "private": true,
   "scripts": {
-    "assets": "cd prep && cargo run --release",
+    "assets": "cd ../backend && go run ./cmd/prep",
     "build": "npm --prefix ../web run build && npm run assets",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "binaryen": "132.0.0",
     "wrangler": "4.158.0"
   }
 }

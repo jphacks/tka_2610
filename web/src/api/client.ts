@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-/** API を呼ぶ。失敗したら Rust が返した `{ "error": "..." }` の文言で ApiError を投げる */
+/** API を呼ぶ。失敗したら Go が返した `{ "error": "..." }` の文言で ApiError を投げる */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init)
   if (!response.ok) {

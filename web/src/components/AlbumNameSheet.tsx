@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Sheet } from './Sheet'
 
-/** アルバムの名前の長さ（Rust の albums.rs の NAME_MAX と同じ） */
+/** アルバムの名前の長さ（Go の backend/api/albums.go の parseAlbumBody と同じ） */
 const NAME_MAX = 30
 
 export function AlbumNameSheet({
@@ -21,7 +21,7 @@ export function AlbumNameSheet({
   initial?: string
   submitLabel: string
   busy?: boolean
-  /** 保存に失敗したときの文言（Rust が返したもの） */
+  /** 保存に失敗したときの文言（Go が返したもの） */
   error?: string
   onSubmit: (name: string) => void
 }) {

@@ -82,7 +82,7 @@ public struct WebOrigin: Equatable, Sendable {
 // MARK: - 家のリンク（「家を引き継ぐ」）
 
 /// memoria の体験用の家の番号（32 桁の 16 進数。Cookie `memoria_house`）。`/house` の画面に出るリンク
-/// `<origin>/?house=<番号>` を開くと、その家に切り替わる（tka_2610 の cloudflare/src/house.rs）。
+/// `<origin>/?house=<番号>` を開くと、その家に切り替わる（tka_2610 の cloudflare/worker/index.js）。
 public enum HouseLink {
     /// 貼り付けた文字から家の番号を読む：番号そのもの（32 桁の 16 進数）か、`house=<番号>` の付いた URL。
     /// 大文字は小文字にする。読めなければ nil（`house=new` も受け付けない）。

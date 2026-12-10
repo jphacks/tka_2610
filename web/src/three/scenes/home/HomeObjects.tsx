@@ -2,16 +2,16 @@
 //
 //   部屋：家具と床の作品の位置は、所属する部屋（roomId）の中心を原点にした「部屋の中の位置」。部屋ごとに
 //         `ROOM_<部屋>` のグループを部屋の中心（house.rooms[].origin。placement.ts の roomOrigin）へ平行移動し、その中に
-//         配置 JSON の位置のまま置く（世界座標 = origin + position。Rust の world_of と同じ）。家具の上の作品は家具のグループの子なので、
+//         配置 JSON の位置のまま置く（世界座標 = origin + position。Go の WorldOf と同じ）。家具の上の作品は家具のグループの子なので、
 //         部屋の平行移動は家具に 1 回だけ掛かる。house が無い古いサーバーでは、どの部屋の中心も原点。
 //   家具：catalog の GLB を複製して、`FURN_<object id>` のグループ（userData.objectId）に置く。影を落とし・受ける。
 //   作品：家具の上に載せる作品は、その家具のグループの子にして、載せている面（天板・本棚の段。catalog の surfaces）の中心に置く。
 //         配置 JSON の作品の位置は「親の家具を回す前の向き」で書いてあるので、子にすれば家具と一緒に回る。
 //         床に置く作品は y = 0、壁に掛けた作品（placement 'wall'）は y = 底面の高さ。グループの名前は `ARTWORK_<object id>`、userData.artworkId を付ける
 //         （歩く画面の ArtworkPicker と、おうちの中で作品をクリックしたときに、どの作品かを見分ける）。
-//         モデルの URL・種類・実寸は、Rust が計算した slots（object id で対応する）から取る。
+//         モデルの URL・種類・実寸は、Go が計算した slots（object id で対応する）から取る。
 //         大きさは、実寸（artwork.model_size）を置き場所の枠（面の art_fit、床なら FLOOR_ART_FIT、壁なら WALL_ART_FIT）に作品の向きで収めた
-//         拡縮率（placement.ts の displayScale。Rust の display_scale と同じ式で、slots の scale と一致する）。
+//         拡縮率（placement.ts の displayScale。Go の DisplayScale と同じ式で、slots の scale と一致する）。
 //         下書きの配置で計算するので、模様替えで回した・載せ換えた作品も保存を待たずにその大きさになる。
 //         実寸が分からない作品は、今までどおり枠 fit に収める（FittedModel の対角線の規則）。
 //
@@ -256,7 +256,7 @@ export function HomeObjects({
   const shown = (nearest ? placed.filter((p) => nearest.has(p.object.id)) : placed).map((p) => withPreview(p, previewTransform))
   const furnitureIds = new Set(furniture.map((f) => f.object.id))
   const onFurniture = (parentId: string) => shown.filter((p) => p.object.parentId === parentId)
-  // 親の家具が見つからない作品（Rust が計算した世界座標に置く。部屋のグループには入れない）
+  // 親の家具が見つからない作品（Go が計算した世界座標に置く。部屋のグループには入れない）
   const orphans = shown.filter((p) => p.object.parentId && !furnitureIds.has(p.object.parentId))
 
   // 部屋ごとに、家具と床の作品を分ける（部屋のグループの中に、部屋の中の位置のまま置く）
@@ -363,7 +363,7 @@ export function HomeObjects({
           // 位置・向き・面は、ドラッグ中なら仮の値（withPreview で差し替え済み）。持ち上げる高さだけ preview から
           const lift = preview(p.object.id)?.position[1] ?? 0
           const art = p.object
-          // 位置は面の中心から。収める枠は面で決まる（Rust の art_fit と同じ値。棚の段では低くなる）
+          // 位置は面の中心から。収める枠は面で決まる（Go の ArtFit と同じ値。棚の段では低くなる）
           const surface = surfaceOf(asset, art.surface)
           const [ax, ay, az] = surface?.anchor ?? [0, asset.dimensions_meters[1], 0]
           const fit = surface?.art_fit ?? p.slot.fit
@@ -403,7 +403,7 @@ export function HomeObjects({
           </group>
         )
       })}
-      {/* 親の家具が見つからない作品は、Rust が計算した世界座標と拡縮率で置く */}
+      {/* 親の家具が見つからない作品は、Go が計算した世界座標と拡縮率で置く */}
       {orphans.map((p) => artwork(p, p.slot.position, THREE.MathUtils.degToRad(p.slot.yaw), p.slot.fit, p.slot.scale ?? undefined))}
     </>
   )

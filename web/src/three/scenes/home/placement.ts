@@ -1,26 +1,26 @@
 // おうちの配置の計算（置けるかどうか・世界座標・自動で置く場所）と、模様替えの操作。three.js を使わない純粋な関数だけを置く。
 //
-// backend/src/home.rs と同じ計算にしてある（どちらかを変えたら、もう片方も合わせる）。
+// backend/home/geometry.go と同じ計算にしてある（どちらかを変えたら、もう片方も合わせる）。
 // サーバーは保存のたびに同じ検証をするので、ここは「ドラッグ中に緑・赤を出す」「置けない操作をその場で止める」ためのもの。
-// 各ルールの横に、対応する Rust のテスト（home.rs の tests）の名前を書いている。
+// 各ルールの横に、対応する旧 Rust 版の関数・テスト名を残している。Go 版は TestPlacementFixtures で同じ配置表を検証する。
 //
 // 座標：メートル、Y-up。床は y = 0。家具の原点は底面の中心、正面は +Z。
 //   壁に掛ける家具（catalog の placement が 'wall'）だけは、原点が背面の底の中心で、背面を部屋の壁の内側の面に付ける。
 //   position の y はその家具の底面の高さ（模様替えで上げ下げできる）。床の家具と作品の y はいつも 0。
 //   家の部屋は house.rooms から受け取る（今は中央の hub だけ）。部屋どうしは平行移動だけで回転はない。
 //   家具と床の作品の position は、所属する部屋（roomId）の中心を原点にした「部屋の中の位置」。
-//   世界座標 = 部屋の中心（house.rooms[].origin。roomOrigin）+ position（worldOf。Rust: world_of）。
+//   世界座標 = 部屋の中心（house.rooms[].origin。roomOrigin）+ position（worldOf。Go: WorldOf）。
 //   置けるかどうかは、部屋ごとに部屋の中の位置で調べる（部屋の矩形・出入口の前・同じ部屋の中の重なり）。
 //   rotationY θ で、家具から見た (x, z) は部屋の中で (x·cosθ + z·sinθ, −x·sinθ + z·cosθ) になる（three.js の rotation.y と同じ）。
 // 家具に載せる作品の position は、親の家具の「回す前」の向きで、載せる面（天板・本棚の段。surface）の中心からの位置。
 //   作品の部屋は親の家具の部屋（roomOf）。部屋の平行移動は親の家具に 1 回だけ掛かる。
 //
 // 作品が場所を取る大きさは、作品の実寸（SlotArtwork.model_size）を置き場所の枠（envelope）に収めた「置いた後の寸法」
-// （displayScale・placedSize。Rust: display_scale・placed_size）。枠は家具の上なら面の art_fit、床なら FLOOR_ART_FIT。
-// 実寸が分からない作品は、今までどおり枠そのものを足元にする（Rust: art_rect）。
+// （displayScale・placedSize。Go: DisplayScale・PlacedSize）。枠は家具の上なら面の art_fit、床なら FLOOR_ART_FIT。
+// 実寸が分からない作品は、今までどおり枠そのものを足元にする（Go: artRect）。
 //
 // three.js を使わないので、three/index.tsx から画面にも渡している（最初の読み込みに入っても数 KB）。
-// web/scripts/check-placement.mjs が、このファイルだけを tsc で出力して Rust と同じ総当たり表
+// web/scripts/check-placement.mjs が、このファイルだけを tsc で出力して Go と同じ総当たり表
 // （backend/src/testdata/placement-cases.json）で照合する（npm run check:placement）。そのため実行時の import は書かない
 // （型も api/index.ts ではなく api/types.ts から読む。index.ts は通信の処理まで辿ってしまうため）。
 
@@ -38,31 +38,31 @@ import type {
   Vec3,
 } from '../../../api/types'
 
-/** 壁から家具まで空ける距離（m）。Rust: WALL_MARGIN */
+/** 壁から家具まで空ける距離（m）。旧 Rust 版: WALL_MARGIN */
 export const WALL_MARGIN = 0.12
-/** 重なり・はみ出しの許容（m）。ぴったり接するのは重なりにしない。Rust: TOLERANCE */
+/** 重なり・はみ出しの許容（m）。ぴったり接するのは重なりにしない。Go: tolerance */
 const TOLERANCE = 0.002
-/** 家具の天板の面の id。作品の surface を省いたときはこの面。Rust: TOP_SURFACE */
+/** 家具の天板の面の id。作品の surface を省いたときはこの面。旧 Rust 版: TOP_SURFACE */
 export const TOP_SURFACE = 'top'
-/** 床に置く作品の枠（幅・高さ・奥行き）。家具と同じく 0.8 × 0.8 の場所を取る。Rust: FLOOR_ART_FIT */
+/** 床に置く作品の枠（幅・高さ・奥行き）。家具と同じく 0.8 × 0.8 の場所を取る。Go: floorArtFit */
 export const FLOOR_ART_FIT: Vec3 = [0.8, 1.0, 0.8]
-/** 実寸の GLB（custom）を小さすぎるときに大きくする下限（枠に収まる最大の大きさに対する割合）。Rust: CUSTOM_MIN_FILL */
+/** 実寸の GLB（custom）を小さすぎるときに大きくする下限（枠に収まる最大の大きさに対する割合）。旧 Rust 版: CUSTOM_MIN_FILL */
 export const CUSTOM_MIN_FILL = 0.6
-/** 壁に掛ける作品（写真の額縁）の枠。幅と奥行きを同じにして、どの壁に掛けても同じ大きさにする。Rust: WALL_ART_FIT */
+/** 壁に掛ける作品（写真の額縁）の枠。幅と奥行きを同じにして、どの壁に掛けても同じ大きさにする。Go: wallArtFit */
 export const WALL_ART_FIT: Vec3 = [0.9, 0.9, 0.9]
-/** 壁の判定の許容。壁ぎりぎりに寄せた位置が丸めの違いではみ出し扱いにならないよう、重なりと同じ 2 mm（Rust の check_placement と同じ） */
+/** 壁の判定の許容。壁ぎりぎりに寄せた位置が丸めの違いではみ出し扱いにならないよう、重なりと同じ 2 mm（Go の CheckPlacement と同じ） */
 const EPSILON = TOLERANCE
 /** 自動で置く場所を探すときの間隔（m） */
 const SEARCH_STEP = 0.5
 /** 中央の部屋（リビング）。床の作品で roomId を省いたときと、古い配置の家具の部屋 */
 export const HUB: RoomId = 'hub'
-/** 部屋の壁の高さ（m）。壁の家具は、上に飾る作品の枠まで含めてこれより下に掛ける。Rust: WALL_HEIGHT（house.ts の WALL_TOP と同じ） */
+/** 部屋の壁の高さ（m）。壁の家具は、上に飾る作品の枠まで含めてこれより下に掛ける。Go: wallHeight（house.ts の WALL_TOP と同じ） */
 export const WALL_HEIGHT = 4.2
-/** 壁の家具を掛けられるいちばん低い高さ（底面の y, m）。Rust: WALL_MOUNT_MIN */
+/** 壁の家具を掛けられるいちばん低い高さ（底面の y, m）。旧 Rust 版: WALL_MOUNT_MIN */
 export const WALL_MOUNT_MIN = 0.3
-/** 壁の家具の向きの許容（ラジアン）。90° ごとの向きにだけ掛けられる。Rust: ANGLE_EPSILON */
+/** 壁の家具の向きの許容（ラジアン）。90° ごとの向きにだけ掛けられる。旧 Rust 版: ANGLE_EPSILON */
 const ANGLE_EPSILON = 1e-6
-/** 出入口（ドア）の前の、物を置けない場所の幅（中心から左右に 1.27 m）と、壁の内側の面からの奥行き（m）。キットと同じ。Rust: DOOR_ZONE_WIDTH・DOOR_ZONE_DEPTH */
+/** 出入口（ドア）の前の、物を置けない場所の幅（中心から左右に 1.27 m）と、壁の内側の面からの奥行き（m）。キットと同じ。旧 Rust 版: DOOR_ZONE_WIDTH・DOOR_ZONE_DEPTH */
 export const DOOR_ZONE_WIDTH = 2.54
 export const DOOR_ZONE_DEPTH = 1.15
 
@@ -70,7 +70,7 @@ export const DOOR_ZONE_DEPTH = 1.15
 // 平面の計算
 // =============================
 
-/** 真上から見た長方形（x と z の範囲）。Rust: Rect */
+/** 真上から見た長方形（x と z の範囲）。Go: rect */
 export interface Rect {
   minX: number
   maxX: number
@@ -78,7 +78,7 @@ export interface Rect {
   maxZ: number
 }
 
-/** 幅 w・奥行き d の箱を rotationY だけ回したときの外接長方形（キットの objectBounds）。Rust: footprint */
+/** 幅 w・奥行き d の箱を rotationY だけ回したときの外接長方形（キットの objectBounds）。Go: footprint */
 export function footprint(x: number, z: number, w: number, d: number, rotationY: number): Rect {
   const c = Math.abs(Math.cos(rotationY))
   const s = Math.abs(Math.sin(rotationY))
@@ -87,7 +87,7 @@ export function footprint(x: number, z: number, w: number, d: number, rotationY:
   return { minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz }
 }
 
-/** 2 mm より深く重なっていれば true。Rust: rect_overlap */
+/** 2 mm より深く重なっていれば true。Go: rect.overlaps */
 export function rectOverlap(a: Rect, b: Rect) {
   return (
     a.minX < b.maxX - TOLERANCE &&
@@ -97,7 +97,7 @@ export function rectOverlap(a: Rect, b: Rect) {
   )
 }
 
-/** inner が outer からはみ出していない（2 mm まで許す）。Rust: rect_inside */
+/** inner が outer からはみ出していない（2 mm まで許す）。Go: rect.inside */
 export function rectInside(inner: Rect, outer: Rect) {
   return (
     inner.minX >= outer.minX - TOLERANCE &&
@@ -107,7 +107,7 @@ export function rectInside(inner: Rect, outer: Rect) {
   )
 }
 
-/** 面の上で作品を置ける範囲（面の中心から見た座標・回す前）。Rust: top_rect */
+/** 面の上で作品を置ける範囲（面の中心から見た座標・回す前）。旧 Rust 版: top_rect */
 export function topRect(surface: CatalogSurface): Rect {
   const hx = surface.size[0] / 2
   const hz = surface.size[1] / 2
@@ -115,7 +115,7 @@ export function topRect(surface: CatalogSurface): Rect {
 }
 
 /**
- * 幅 w・奥行き d の物を rotationY だけ回して (x, z) に置くとき、外接長方形が rect からはみ出さない位置に寄せる。Rust: clamp_to_rect
+ * 幅 w・奥行き d の物を rotationY だけ回して (x, z) に置くとき、外接長方形が rect からはみ出さない位置に寄せる。旧 Rust 版: clamp_to_rect
  * 模様替えのドラッグで、面や部屋の縁で止めて縁に沿って滑らせるため（丸い縁に作品が載って浮かないように）。
  * 物がその向きで rect より大きい方向は、rect の中心にする
  */
@@ -126,8 +126,8 @@ export function clampToRect(rect: Rect, w: number, d: number, rotationY: number,
 }
 
 /**
- * 部屋 roomId の中で家具を置ける範囲（部屋の中心が原点。壁から 12 cm 内側。hub は ±4.88）。Rust: room_rect
- * 大きさは配置 JSON の rooms[roomId]（Rust は ROOM_DEFS の size を使う。配置の大きさはそれと同じでないと 400 なので同じ値）。
+ * 部屋 roomId の中で家具を置ける範囲（部屋の中心が原点。壁から 12 cm 内側。hub は ±4.88）。旧 Rust 版: room_rect
+ * 大きさは配置 JSON の rooms[roomId]（旧 Rust 版は ROOM_DEFS の size を使う。配置の大きさはそれと同じでないと 400 なので同じ値）。
  * 配置に無い部屋はリビングの大きさ
  */
 export function roomRect(layout: Layout, roomId: RoomId = HUB): Rect {
@@ -141,7 +141,7 @@ export function roomRect(layout: Layout, roomId: RoomId = HUB): Rect {
 }
 
 /**
- * 部屋の中心の世界座標（x, z）。Rust: ROOM_DEFS の origin（room_to_world。/api/museum の house.rooms[].origin）。
+ * 部屋の中心の世界座標（x, z）。旧 Rust 版: ROOM_DEFS の origin（room_to_world。/api/museum の house.rooms[].origin）。
  * house が無い（古いサーバー）・house に無い部屋は原点（リビングだけの家と同じ）
  */
 export function roomOrigin(house: House | null | undefined, roomId: RoomId): [number, number] {
@@ -151,7 +151,7 @@ export function roomOrigin(house: House | null | undefined, roomId: RoomId): [nu
 
 /**
  * 物の部屋。家具と床の作品は roomId（床の作品で省いていればリビング）、家具の上の作品は親の家具の部屋。
- * 親の家具が見つからなければ undefined。Rust: Layout::room_of
+ * 親の家具が見つからなければ undefined。旧 Rust 版: Layout::room_of
  */
 export function roomOf(layout: Layout, object: LayoutObject): RoomId | undefined {
   if (object.kind === 'furniture') return object.roomId
@@ -160,10 +160,10 @@ export function roomOf(layout: Layout, object: LayoutObject): RoomId | undefined
 }
 
 /**
- * 部屋 roomId の出入口（ドア）の前の、床に物を置けない場所（部屋の中心が原点）。Rust: door_zone（door_zones_follow_room_defs）
+ * 部屋 roomId の出入口（ドア）の前の、床に物を置けない場所（部屋の中心が原点）。旧 Rust 版: door_zone（door_zones_follow_room_defs）
  * 壁に沿って出入口の中心（壁の中心から offset。north / south の壁は +X、east / west の壁は +Z が正）から ±1.27 m、
  * 壁の内側の面から部屋の中へ 1.15 m（例：hub の東は x ∈ [2.85, 4.0]・z ∈ [−1.27, 1.27]）。
- * 出入口は /api/museum の house.rooms[].doors（Rust: ROOM_DEFS の doors）。house が無ければ出入口も無い
+ * 出入口は /api/museum の house.rooms[].doors（旧 Rust 版: ROOM_DEFS の doors）。house が無ければ出入口も無い
  */
 export function doorZones(house: House | null | undefined, roomId: RoomId): Rect[] {
   const room = house?.rooms.find((r) => r.id === roomId)
@@ -190,33 +190,33 @@ function roomName(house: House | null | undefined, roomId: RoomId) {
   return house?.rooms.find((r) => r.id === roomId)?.name
 }
 
-/** 部屋の壁の内側の面で囲まれた範囲（部屋の中心が原点）。壁の家具はこの中に収める。Rust: room_inner_rect */
+/** 部屋の壁の内側の面で囲まれた範囲（部屋の中心が原点）。壁の家具はこの中に収める。旧 Rust 版: room_inner_rect */
 export function roomInnerRect(layout: Layout, roomId: RoomId = HUB): Rect {
   const { width, depth } = layout.rooms[roomId] ?? layout.rooms.hub
   return { minX: -width / 2, maxX: width / 2, minZ: -depth / 2, maxZ: depth / 2 }
 }
 
-/** 壁の向き。北 = −Z、南 = +Z、西 = −X、東 = +X（Rust: Side） */
+/** 壁の向き。北 = −Z、南 = +Z、西 = −X、東 = +X（旧 Rust 版: Side） */
 export type WallSide = 'north' | 'south' | 'west' | 'east'
 
 /** 壁に掛ける家具か */
 export const isWallAsset = (asset: CatalogAsset | undefined) => asset?.placement === 'wall'
 
 /**
- * 家具が上に場所を取る高さ（底面から, m）：家具の高さか、面に飾る作品の枠の上のどちらか高いほう。Rust: Asset::reach
+ * 家具が上に場所を取る高さ（底面から, m）：家具の高さか、面に飾る作品の枠の上のどちらか高いほう。Go: Asset.reach
  * （wall_furniture_overlaps_by_height。サイドボードの上の壁に棚を掛けるなら、天板の作品の枠より上）
  */
 export function reachOf(asset: CatalogAsset): number {
   return asset.surfaces.reduce((top, s) => Math.max(top, s.anchor[1] + s.art_fit[1]), asset.dimensions_meters[1])
 }
 
-/** 壁の家具を掛けられる高さ（底面の y の下限と上限, m）。Rust: mount_range（wall_furniture_height_range） */
+/** 壁の家具を掛けられる高さ（底面の y の下限と上限, m）。旧 Rust 版: mount_range（wall_furniture_height_range） */
 export function mountRange(asset: CatalogAsset): [number, number] {
   return [WALL_MOUNT_MIN, WALL_HEIGHT - reachOf(asset)]
 }
 
 /**
- * 家具の足元（真上から見た外接長方形、部屋の中の位置）。Rust: furniture_rect（wall_furniture_footprint_and_world）
+ * 家具の足元（真上から見た外接長方形、部屋の中の位置）。旧 Rust 版: furniture_rect（wall_furniture_footprint_and_world）
  * 床の家具は原点が底面の中心。壁の家具は原点が背面なので、正面（+Z を rotationY で回した (sinθ, cosθ)）の向きへ奥行きの半分ずらした所が中心
  */
 export function furnitureRect(asset: CatalogAsset, object: { position: Vec3; rotationY: number }): Rect {
@@ -235,7 +235,7 @@ export const isWallArt = (object: LayoutObject | undefined): boolean => object?.
 
 /**
  * 壁に掛けた作品の背面が付いている壁。向きが 90° ごとで、足元（rect）の背面の側が壁の内側の面にあるときだけ返す。
- * 向きは壁の家具と同じ（0 で北の壁、π で南、π/2 で西、−π/2 で東）。Rust: art_wall_side（wall-frame-* の extra）
+ * 向きは壁の家具と同じ（0 で北の壁、π で南、π/2 で西、−π/2 で東）。旧 Rust 版: art_wall_side（wall-frame-* の extra）
  */
 export function artWallSide(layout: Layout, roomId: RoomId, rotationY: number, rect: Rect): WallSide | null {
   const quarter = Math.round(rotationY / (Math.PI / 2))
@@ -257,7 +257,7 @@ export function artWallSide(layout: Layout, roomId: RoomId, rotationY: number, r
 const WALL_ROTATION: Record<WallSide, number> = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 }
 
 /**
- * 壁の家具の背面が付いている壁。向きが 90° ごとで、背面が壁の内側の面にあるときだけ返す。Rust: wall_side（wall_furniture_hangs_on_a_wall）
+ * 壁の家具の背面が付いている壁。向きが 90° ごとで、背面が壁の内側の面にあるときだけ返す。旧 Rust 版: wall_side（wall_furniture_hangs_on_a_wall）
  * rotationY 0 は正面 +Z で北の壁（z = −奥行き / 2）、π は南の壁、π/2 は正面 +X で西の壁、−π/2 は東の壁
  */
 export function wallSideOf(layout: Layout, roomId: RoomId, object: { position: Vec3; rotationY: number }): WallSide | null {
@@ -271,12 +271,12 @@ export function wallSideOf(layout: Layout, roomId: RoomId, object: { position: V
   return Math.abs(gap) <= TOLERANCE ? side : null
 }
 
-/** 2 つの高さの範囲（下, 上）が 2 mm より深く重なっていれば true。Rust: span_overlap */
+/** 2 つの高さの範囲（下, 上）が 2 mm より深く重なっていれば true。旧 Rust 版: span_overlap */
 function spanOverlap(a: [number, number], b: [number, number]) {
   return a[0] < b[1] - TOLERANCE && a[1] > b[0] + TOLERANCE
 }
 
-/** 壁との間隔の判定。2 mm だけ許す（Rust: rejects_wall_clearance） */
+/** 壁との間隔の判定。2 mm だけ許す（旧 Rust 版: rejects_wall_clearance） */
 function insideRoom(rect: Rect, room: Rect) {
   return (
     rect.minX >= room.minX - EPSILON &&
@@ -288,7 +288,7 @@ function insideRoom(rect: Rect, room: Rect) {
 
 const TAU = Math.PI * 2
 
-/** 角度を (−π, π] にそろえる。Rust: wrap_angle（rotation_wraps） */
+/** 角度を (−π, π] にそろえる。旧 Rust 版: wrap_angle（rotation_wraps） */
 export function wrapAngle(angle: number) {
   if (angle > -Math.PI && angle <= Math.PI) return angle
   const r = ((angle % TAU) + TAU) % TAU
@@ -299,17 +299,17 @@ export function wrapAngle(angle: number) {
 // 作品の大きさ（実寸と置いた後の寸法）
 // =============================
 
-/** 作品のモデルの実寸（幅・高さ・奥行き, m）と、実寸で作った GLB（model_kind が custom）か、写真の額縁（frame。壁に掛けられる）か。Rust: ArtSize */
+/** 作品のモデルの実寸（幅・高さ・奥行き, m）と、実寸で作った GLB（model_kind が custom）か、写真の額縁（frame。壁に掛けられる）か。Go: ArtSize */
 export interface ArtSize {
   size: Vec3
   custom: boolean
   frame: boolean
 }
 
-/** 作品（artworkId）の実寸を返す関数。分からなければ null（枠そのものを足元にする）。Rust: Sizes */
+/** 作品（artworkId）の実寸を返す関数。分からなければ null（枠そのものを足元にする）。Go: Sizes */
 export type SizeOf = (artworkId: string) => ArtSize | null | undefined
 
-/** 作品の実寸と種類（model_kind）から ArtSize を作る。Rust: ArtSize::from_model */
+/** 作品の実寸と種類（model_kind）から ArtSize を作る。旧 Rust 版: ArtSize::from_model */
 export function artSizeOf(size: Vec3, modelKind: string): ArtSize {
   return { size, custom: modelKind === 'custom', frame: modelKind === 'frame' }
 }
@@ -331,11 +331,11 @@ export function sizesFromSlots(slots: SlotView[]): SizeOf {
 }
 
 /**
- * 作品を枠 envelope（幅・高さ・奥行き）に収める拡縮率。Rust: display_scale（display_scale_fits_rotated_extents）
+ * 作品を枠 envelope（幅・高さ・奥行き）に収める拡縮率。旧 Rust 版: display_scale（display_scale_fits_rotated_extents）
  * 回した後の縦横（ex・ez）で決める。0° なら実寸のまま収まる作品も、浅い面で 90° 回すと収まる分だけ縮む
  * （帆船 0.56 × 0.34 をサイドボードの枠 0.56 × 0.48 に：0° = 1、90° = 0.48 / 0.56 = 0.857…）。
  * 実寸の GLB（custom）は本物より大きく見せないよう 1 倍まで。ただし枠に対して小さすぎる物（ペットボトルなど）は、
- * 枠に収まる最大の倍率の CUSTOM_MIN_FILL まで大きくする（Rust: display_scale。custom_models_are_enlarged_when_tiny）
+ * 枠に収まる最大の倍率の CUSTOM_MIN_FILL まで大きくする（旧 Rust 版: display_scale。custom_models_are_enlarged_when_tiny）
  */
 export function displayScale(art: ArtSize, envelope: Vec3, rotationY: number): number {
   const [w, h, d] = art.size
@@ -348,7 +348,7 @@ export function displayScale(art: ArtSize, envelope: Vec3, rotationY: number): n
   return art.custom ? Math.max(Math.min(scale, 1), scale * CUSTOM_MIN_FILL) : scale
 }
 
-/** 置いた後の寸法（実寸 × displayScale。回す前の幅・高さ・奥行き）。Rust: placed_size */
+/** 置いた後の寸法（実寸 × displayScale。回す前の幅・高さ・奥行き）。Go: PlacedSize */
 export function placedSize(art: ArtSize, envelope: Vec3, rotationY: number): Vec3 {
   const scale = displayScale(art, envelope, rotationY)
   return [art.size[0] * scale, art.size[1] * scale, art.size[2] * scale]
@@ -362,7 +362,7 @@ export function artExtent(artworkId: string, envelope: Vec3, rotationY: number, 
   return [w, d]
 }
 
-/** 作品が場所を取る外接長方形（置いた後の寸法を作品の向きで回したもの）。Rust: art_rect */
+/** 作品が場所を取る外接長方形（置いた後の寸法を作品の向きで回したもの）。Go: artRect */
 export function artRect(object: ArtworkObject, envelope: Vec3, sizeOf?: SizeOf): Rect {
   const [w, d] = artExtent(object.artworkId, envelope, object.rotationY, sizeOf)
   return footprint(object.position[0], object.position[2], w, d, object.rotationY)
@@ -376,21 +376,21 @@ export function assetOf(catalog: HomeCatalog, assetId: string): CatalogAsset | u
   return catalog.assets.find((a) => a.id === assetId)
 }
 
-/** 家具の id の面（省くと天板）。作品を載せられない家具や、無い面なら undefined。Rust: Asset::surface */
+/** 家具の id の面（省くと天板）。作品を載せられない家具や、無い面なら undefined。Go: Asset.Surface */
 export function surfaceOf(asset: CatalogAsset, id?: string): CatalogSurface | undefined {
   const want = id ?? TOP_SURFACE
   return asset.surfaces.find((s) => s.id === want)
 }
 
-/** 作品が載っている面の id（省いていれば天板）。Rust: ArtworkObject::surface_id */
+/** 作品が載っている面の id（省いていれば天板）。旧 Rust 版: ArtworkObject::surface_id */
 export function surfaceIdOf(artwork: ArtworkObject) {
   return artwork.surface ?? TOP_SURFACE
 }
 
 /**
- * 面を作品の枠で縦横に区切った数（幅方向の列, 奥行き方向の行）。置き場所の数は列 × 行。Rust: cell_grid
+ * 面を作品の枠で縦横に区切った数（幅方向の列, 奥行き方向の行）。置き場所の数は列 × 行。旧 Rust 版: cell_grid
  * 枠（art_fit）は catalog にサーバーが計算した値が入っている。今のカタログで 2 行になるのは低い台（枠の奥行き 0.545）だけ
- * （Rust: cells_use_depth_on_deep_tops）
+ * （旧 Rust 版: cells_use_depth_on_deep_tops）
  */
 export function cellGrid(surface: CatalogSurface): [number, number] {
   const fit = surface.art_fit
@@ -400,15 +400,15 @@ export function cellGrid(surface: CatalogSurface): [number, number] {
   return [count(surface.size[0], fit[0]), count(surface.size[1], fit[2])]
 }
 
-/** 面の置き場所の数（列 × 行）。Rust: cell_count（capacity_counts_cells） */
+/** 面の置き場所の数（列 × 行）。旧 Rust 版: cell_count（capacity_counts_cells） */
 export function cellCount(surface: CatalogSurface) {
   const [cols, rows] = cellGrid(surface)
   return cols * rows
 }
 
 /**
- * 区切った置き場所の中心（面の中心から見た (x, z)。両方向とも中央そろえ）。Rust: cell_centers
- * 手前（+z）の行から順に、行の中は −x から並べる（Rust: cells_use_depth_on_deep_tops）
+ * 区切った置き場所の中心（面の中心から見た (x, z)。両方向とも中央そろえ）。旧 Rust 版: cell_centers
+ * 手前（+z）の行から順に、行の中は −x から並べる（旧 Rust 版: cells_use_depth_on_deep_tops）
  */
 export function cellCenters(surface: CatalogSurface): [number, number][] {
   const [cols, rows] = cellGrid(surface)
@@ -427,7 +427,7 @@ export function furnitureById(layout: Layout, id: string): FurnitureObject | und
 }
 
 // =============================
-// 置けるかどうか（Rust: check_placement）
+// 置けるかどうか（Go: CheckPlacement）
 // =============================
 
 export type PlaceCheck = { ok: true } | { ok: false; reason: string }
@@ -438,7 +438,7 @@ export type NameOf = (object: LayoutObject) => string | undefined
 /**
  * 判定に使う追加の情報。nameOf は理由の文言の名前、sizeOf は作品の実寸（無ければ作品は枠そのものの大きさ）、
  * house は部屋の定義（/api/museum の house）。house を渡すと、出入口の前（doorZones）にも置かせない
- * （Rust は保存のときに「新しく置いた・動かした物」だけを調べる。canPlace の candidate はいつもそれに当たる）
+ * （旧 Rust 版は保存のときに「新しく置いた・動かした物」だけを調べる。canPlace の candidate はいつもそれに当たる）
  */
 export interface PlaceContext {
   nameOf?: NameOf
@@ -450,7 +450,7 @@ const OK: PlaceCheck = { ok: true }
 const fail = (reason: string): PlaceCheck => ({ ok: false, reason })
 
 /**
- * 理由の文言に出す名前。Rust の label は「サイドボード (home-005)」のように id を付けるが、
+ * 理由の文言に出す名前。Go の label は「サイドボード (home-005)」のように id を付けるが、
  * ここの文言は画面にそのまま出すので id は付けない
  */
 function defaultName(catalog: HomeCatalog, object: LayoutObject) {
@@ -471,7 +471,7 @@ export function namesFromSlots(slots: SlotView[]): NameOf {
 /**
  * 部屋の中で場所を取る物の足元（外接長方形）と高さの範囲。天板の上の作品は場所を取らないので null、無い家具は undefined。
  * 高さの範囲は、床の家具が 0〜reach、壁の家具が底面〜底面 + reach、床置きの作品が 0〜床の枠の高さ、
- * 壁に掛けた作品が底面〜底面 + 置いた高さ（Rust: check_placement の Placed）
+ * 壁に掛けた作品が底面〜底面 + 置いた高さ（旧 Rust 版: check_placement の Placed）
  */
 function floorFootprint(
   catalog: HomeCatalog,
@@ -494,13 +494,13 @@ function floorFootprint(
   }
   if (object.parentId) return null
   if (object.placement === 'wall') {
-    // 壁に掛けた作品は、壁の枠に収めた後の寸法で、底面から上端までの高さを取る（Rust: check_placement の Mount::WallArt）
+    // 壁に掛けた作品は、壁の枠に収めた後の寸法で、底面から上端までの高さを取る（旧 Rust 版: check_placement の Mount::WallArt）
     const height = wallArtSize(object, sizeOf)[1]
     const base = object.position[1]
     return { rect: artRect(object, WALL_ART_FIT, sizeOf), span: [base, base + height], decor: false, wall: null, wallArt: height }
   }
   // 床置きの作品は、床置きの枠（0.8 × 0.8）に収めた後の寸法の家具として扱う。実寸が分からなければ枠そのもの
-  // （Rust: check_placement の床置き。rejects_furniture_overlap の最後のケース）
+  // （旧 Rust 版: check_placement の床置き。rejects_furniture_overlap の最後のケース）
   return { rect: artRect(object, FLOOR_ART_FIT, sizeOf), span: [0, FLOOR_ART_FIT[1]], decor: false, wall: null, wallArt: null }
 }
 
@@ -516,7 +516,7 @@ export function canPlace(layout: Layout, catalog: HomeCatalog, candidate: Layout
   const others = layout.objects.filter((o) => o.id !== candidate.id)
 
   if (candidate.kind === 'artwork') {
-    // 同じ作品を 2 か所に置かない（Rust: artwork_requires_support_parent の最後のケース）
+    // 同じ作品を 2 か所に置かない（旧 Rust 版: artwork_requires_support_parent の最後のケース）
     if (others.some((o) => o.kind === 'artwork' && o.artworkId === candidate.artworkId)) {
       return fail('同じ作品が 2 か所に置かれています')
     }
@@ -531,12 +531,12 @@ export function canPlace(layout: Layout, catalog: HomeCatalog, candidate: Layout
   // 床の物の部屋（家具は roomId、床の作品は roomId か省けばリビング）。position はこの部屋の中の位置
   const roomId = roomOf(layout, candidate) ?? HUB
   const room = layout.rooms[roomId]
-  // 使えない部屋（古い v2 の配置の、リビング以外）には置けない（Rust: parse_layout の roomId の検証。rejects_resized_rooms_and_unknown_room_ids）
+  // 使えない部屋（古い v2 の配置の、リビング以外）には置けない（旧 Rust 版: parse_layout の roomId の検証。rejects_resized_rooms_and_unknown_room_ids）
   if (!room || !room.enabled) return fail(`${name(candidate)} は「${roomName(house, roomId) ?? roomId}」に置けません`)
   const where = roomName(house, roomId)
   if (placed.wallArt !== null && candidate.kind === 'artwork') {
     // 壁に掛けた作品：写真の額縁だけ。背面を壁に付け（90° ごとの向き）、壁の内側からはみ出さず、
-    // 底面は WALL_MOUNT_MIN から、上端が壁の高さまで（Rust: check_placement の Mount::WallArt。wall-frame-* の extra）
+    // 底面は WALL_MOUNT_MIN から、上端が壁の高さまで（旧 Rust 版: check_placement の Mount::WallArt。wall-frame-* の extra）
     if (!sizeOf?.(candidate.artworkId)?.frame) {
       return fail(`${name(candidate)} は壁に掛けられません (壁に掛けられるのは写真の額縁だけです)`)
     }
@@ -553,7 +553,7 @@ export function canPlace(layout: Layout, catalog: HomeCatalog, candidate: Layout
     }
   } else if (placed.wall && candidate.kind === 'furniture') {
     // 壁の家具：背面を壁に付け（90° ごとの向き）、壁の内側からはみ出さず、決まった高さの範囲に掛ける
-    // （Rust: wall_furniture_hangs_on_a_wall、wall_furniture_height_range）
+    // （旧 Rust 版: wall_furniture_hangs_on_a_wall、wall_furniture_height_range）
     if (!wallSideOf(layout, roomId, candidate)) {
       return fail(`${name(candidate)} は${where ? ` ${where} の` : ''}壁に背中を付けて掛けてください`)
     }
@@ -566,20 +566,20 @@ export function canPlace(layout: Layout, catalog: HomeCatalog, candidate: Layout
       return fail(`${name(candidate)} の高さは ${lo.toFixed(2)}〜${hi.toFixed(2)} m にしてください`)
     }
   } else if (!insideRoom(placed.rect, roomRect(layout, roomId))) {
-    // 壁から 12 cm 空ける。ラグも同じ。矩形は部屋ごと（Rust: rejects_wall_clearance、rejects_wall_clearance_in_small_room、
+    // 壁から 12 cm 空ける。ラグも同じ。矩形は部屋ごと（旧 Rust 版: rejects_wall_clearance、rejects_wall_clearance_in_small_room、
     // rug_may_overlap の最後のケース）
     return fail(`${name(candidate)} が${where ? ` ${where} の` : ''}壁に近すぎます (壁から 12 cm 空けてください)`)
   }
-  // 出入口の前はふさがない。ラグも同じ（Rust: check_placement の DoorPolicy::OnlyMoved。保存のときは新しく置いた・動かした物だけを
+  // 出入口の前はふさがない。ラグも同じ（旧 Rust 版: check_placement の DoorPolicy::OnlyMoved。保存のときは新しく置いた・動かした物だけを
   // 調べるので、前から置いてある物が出入口の前にあっても、その物はそのまま描く。ここでは candidate がいつも「動かした物」。
   // door_zone_only_for_moved_objects、default_layout_tolerates_pieces_in_door_zones）
   if (doorZones(house, roomId).some((zone) => rectOverlap(zone, placed.rect))) {
     return fail(`${name(candidate)} は${where ? ` ${where} の` : ''}出入口の前には置けません`)
   }
-  // 敷物（floor_decor。前のラグ）はほかの物と重なってよい（Rust: check_placement の decor。今の catalog には敷物が無いので、テストも無い）
+  // 敷物（floor_decor。前のラグ）はほかの物と重なってよい（旧 Rust 版: check_placement の decor。今の catalog には敷物が無いので、テストも無い）
   if (placed.decor) return OK
   // 物どうしは、同じ部屋の中でだけ、足元と高さの範囲の両方が重なったら置けない。別の部屋の同じ部屋の中の位置は重ならない
-  // （Rust: rejects_furniture_overlap、rooms_do_not_collide_across_rooms、wall_furniture_overlaps_by_height）
+  // （旧 Rust 版: rejects_furniture_overlap、rooms_do_not_collide_across_rooms、wall_furniture_overlaps_by_height）
   for (const other of others) {
     const o = floorFootprint(catalog, other, sizeOf)
     if (!o || o.decor || roomOf(layout, other) !== roomId) continue
@@ -599,24 +599,24 @@ function checkOnTop(
   name: (o: LayoutObject) => string,
   sizeOf?: SizeOf,
 ): PlaceCheck {
-  // 親は家具だけ。作品の上の作品（入れ子）や無い家具は不可（Rust: artwork_requires_support_parent）
+  // 親は家具だけ。作品の上の作品（入れ子）や無い家具は不可（旧 Rust 版: artwork_requires_support_parent）
   const parent = others.find((o): o is FurnitureObject => o.kind === 'furniture' && o.id === parentId)
   if (!parent) return fail(`${name(candidate)} の置き場所「${parentId}」がありません (作品は家具の上にだけ置けます)`)
   const support = assetOf(catalog, parent.assetId)
-  // 面の無い家具には載せない（今の catalog には無い。Rust: artwork_requires_support_parent）
+  // 面の無い家具には載せない（今の catalog には無い。旧 Rust 版: artwork_requires_support_parent）
   if (!support?.support) return fail(`${name(parent)} の上には作品を置けません`)
   const surface = surfaceOf(support, candidate.surface)
-  // 家具に無い面には置けない（Rust: artwork_surface_defaults_to_the_top）
+  // 家具に無い面には置けない（旧 Rust 版: artwork_surface_defaults_to_the_top）
   if (!surface) return fail(`${support.name_ja} には「${surfaceIdOf(candidate)}」という置き場所がありません`)
 
   // 作品の置いた後の寸法（面の art_fit に収めたもの。実寸が分からなければ枠そのもの）を作品の向きで回した外接長方形が、
-  // 面からはみ出さない（Rust: art_rect。artwork_must_fit_top_rect、real_size_allows_90_degrees_on_narrow_tops）
+  // 面からはみ出さない（Go: artRect。artwork_must_fit_top_rect、real_size_allows_90_degrees_on_narrow_tops）
   const rect = artRect(candidate, surface.art_fit, sizeOf)
   if (!rectInside(rect, topRect(surface))) {
     return fail(`${name(candidate)} が ${support.name_ja} の置き場所からはみ出しています`)
   }
   // 同じ家具の同じ面の作品どうしは重ならない。隣の作品もそれぞれの実寸で測る。段が違えば重ならない
-  // （Rust: sibling_artworks_may_not_overlap、siblings_use_their_own_sizes、artworks_on_different_shelves_do_not_collide）
+  // （旧 Rust 版: sibling_artworks_may_not_overlap、siblings_use_their_own_sizes、artworks_on_different_shelves_do_not_collide）
   for (const other of others) {
     if (other.kind !== 'artwork' || other.parentId !== parentId || surfaceIdOf(other) !== surface.id) continue
     if (rectOverlap(rect, artRect(other, surface.art_fit, sizeOf))) return fail(`${name(candidate)} と ${name(other)} が重なっています`)
@@ -625,9 +625,9 @@ function checkOnTop(
 }
 
 /**
- * 配置全体を検証する（Rust: check_placement。default_layout_validates）。
- * ctx.house を渡すと、全部の物に出入口の前の判定をする（Rust の DoorPolicy::OnlyMoved に全部の id を渡したのと同じ。
- * Rust は起動時・修復時には DoorPolicy::Ignore で調べず、保存時に動かした物だけを調べる）
+ * 配置全体を検証する（旧 Rust 版: check_placement。default_layout_validates）。
+ * ctx.house を渡すと、全部の物に出入口の前の判定をする（旧 Rust 版の DoorPolicy::OnlyMoved に全部の id を渡したのと同じ。
+ * 旧 Rust 版は起動時・修復時には DoorPolicy::Ignore で調べず、保存時に動かした物だけを調べる）
  */
 export function validateLayout(layout: Layout, catalog: HomeCatalog, ctx: PlaceContext = {}): PlaceCheck {
   const ids = new Set<string>()
@@ -647,13 +647,13 @@ export function validateLayout(layout: Layout, catalog: HomeCatalog, ctx: PlaceC
 // =============================
 
 /**
- * 置いた物の世界座標と向き（ラジアン）。作品なら置く面の中心（家具の上なら面の高さ、床なら 0）。Rust: world_of（world_of_adds_room_origin）
+ * 置いた物の世界座標と向き（ラジアン）。作品なら置く面の中心（家具の上なら面の高さ、床なら 0）。Go: WorldOf（旧テスト world_of_adds_room_origin）
  * 家具・床の作品は、部屋の中心 O（roomOrigin）+ 部屋の中の位置：世界 = (O.x + x, y, O.z + z)（y は壁の家具の高さ。床の物は 0）。
  * 親 P（部屋の中の位置 (P.x, P.y, P.z)、向き θ、面の中心 (ax, h, az)）の上の作品 (x, 0, z) は、
  * x' = (ax+x)·cosθ + (az+z)·sinθ、z' = −(ax+x)·sinθ + (az+z)·cosθ、世界 = (O.x + P.x + x', P.y + h, O.z + P.z + z')、向き = θ + rotationY
  * （wall_furniture_footprint_and_world）
  * （O は親の家具の部屋の中心。部屋の平行移動は親に 1 回だけ掛かる。
- *   Rust: world_of_rotated_parent。リビングのサイドボード (2.7, 0, 1.55)・θ = −π/2・作品 (0.5, 0, 0) → (2.7, 0.891, 2.05)）
+ *   旧 Rust 版: world_of_rotated_parent。リビングのサイドボード (2.7, 0, 1.55)・θ = −π/2・作品 (0.5, 0, 0) → (2.7, 0.891, 2.05)）
  * house が無い（古いサーバー）ときは、どの部屋の中心も原点
  */
 export function worldOf(
@@ -846,7 +846,7 @@ function findWallPlacement(
 // 模様替えの操作（どれも新しい Layout を返す。元の layout は書き換えない）
 // =============================
 
-/** 新しい object id（例: "home-3f9a1c2e"。Rust の new_object_id と同じ形）。layout の中で重ならないものを返す */
+/** 新しい object id（例: "home-3f9a1c2e"。Go の NewObjectID と同じ形）。layout の中で重ならないものを返す */
 export function newObjectId(layout: Layout, prefix: string) {
   const used = new Set(layout.objects.map((o) => o.id))
   for (;;) {

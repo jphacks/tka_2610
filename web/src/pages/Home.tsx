@@ -4,7 +4,7 @@
 // 建物の階か、その下の「1かい」「2かい」のボタンを押すと、そのおへや（/rooms/:id）へ入る。「おへやを足す」でいちばん上に階が増える。
 // 「…」→「おへやを削除」で対象を選ぶ。作品のある階や途中の階は削除できない。
 // 選んだ年齢は URL の ?age= に入れる（おへやから戻ったときに同じ年齢を出す）。はじめは今の年齢（作品のある年齢）を選ぶ。
-// 年齢は、設定の子どもの誕生日と作品の作成日から Rust が決める（/api/ages）。誕生日が無いときは、設定へ進む案内を出す。
+// 年齢は、設定の子どもの誕生日と作品の作成日から Go が決める（/api/ages）。誕生日が無いときは、設定へ進む案内を出す。
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAddRoom, useAgeStack, useAges, useDeleteRoom, type AgeStack } from '../api'

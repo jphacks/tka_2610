@@ -1,7 +1,7 @@
 # npm run build (prep) が作るもの
 /public/
 /generated/
-# worker-build が作るもの
+# Go の Wasm ビルドが作るもの
 /build/
 /target/
 /prep/target/

@@ -15,7 +15,7 @@
 //   walk/SharpTextures.tsx      床や作品を斜めから見てもぼやけないようにする
 //   home/HomeObjects.tsx        配置 JSON のとおりに家具と作品を置く（ほかの 3D 画面と同じ部品）
 //   home/HouseShells.tsx        家の建物を部屋ごとに置く（ほかの 3D 画面と同じ部品）
-// 家の建物は部屋ごとの GLB（house.rooms[].model_url。Rust: home.rs の ROOM_DEFS）。リビングだけは
+// 家の建物は部屋ごとの GLB（house.rooms[].model_url。Go: backend/home/views.go の HouseView）。リビングだけは
 // museum.walk_model_url（サーバーの WALK_MODEL_PATH。ふだんは無い）があればそれを使う。house の無い古いサーバーでは model_url の 1 つ。
 // 当たり判定は、建物（全部の部屋）と家具をまとめたグループ（stageRef）から作る。家具は後から 1 つずつ載るので、
 // 建物を読み込んだときと、家具や作品が載る・外れるたびに（HomeObjects の onReady）作り直す。

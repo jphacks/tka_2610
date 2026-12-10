@@ -45,7 +45,7 @@ iPhone のアプリ（表示名「Memoria」）は、**memoria（tka_2610 の We
 
 ふだんは公開の memoria（`https://memoria-try.tka-2610.workers.dev`）を開きます。Mac で動かしている memoria につなぐときは：
 
-1. tka_2610 で `web` をビルドし、`backend` を `cargo run` で起動します（:8080。家は 1 つ。手順は tka_2610 の README）。Cloudflare の開発サーバーは家の Cookie が `Secure` なので、http のままのアプリからは使えません。
+1. tka_2610 で `web` をビルドし、`backend` を `go run ./cmd/memoria` で起動します（:8080。家は 1 つ。手順は tka_2610 の README）。Cloudflare の開発サーバーは家の Cookie が `Secure` なので、http のままのアプリからは使えません。
 2. `ios/Config/Local.xcconfig`（git に入らない。無ければ `Local.xcconfig.example` をコピー）に、次の 2 行を足します。ホストは Mac の Bonjour の名前（「システム設定 > 一般 > 共有」の「ローカルホスト名」）にし、IP アドレスは書きません。xcconfig では `//` がコメントになるので、`http://` は書かず、scheme とホストを分けます。
 
    ```
