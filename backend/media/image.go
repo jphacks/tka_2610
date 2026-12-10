@@ -53,6 +53,10 @@ func decodePhoto(data []byte, longest int) (*image.RGBA, error) {
 		return nil, errors.New("画像が小さすぎます")
 	}
 	bounds := image.Rect(0, 0, w, h)
+	if longest > 0 && max(w, h) > 2048 && runtime.GOOS == "js" {
+		// Reclaim the previous upload before allocating a camera-sized decoder buffer.
+		runtime.GC()
+	}
 	var src image.Image
 	var offset image.Point
 	if format == "webp" && len(data) >= 30 && string(data[12:16]) == "VP8X" && data[20]&2 != 0 {

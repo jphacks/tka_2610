@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime/debug"
 	"strconv"
 	"syscall/js"
 
@@ -131,6 +132,10 @@ func work(host, input js.Value) (any, error) {
 	return map[string]any{"status": w.Code, "headers": out, "body": jsBytes(w.Body.Bytes())}, nil
 }
 func main() {
+	// Leave space for the JavaScript host, compiled module and streaming request
+	// buffers within the Durable Object's 128 MiB isolate limit.
+	debug.SetMemoryLimit(64 << 20)
+
 	handle := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		host, input := args[0], args[1]
 		executor := js.FuncOf(func(_ js.Value, callbacks []js.Value) any {
